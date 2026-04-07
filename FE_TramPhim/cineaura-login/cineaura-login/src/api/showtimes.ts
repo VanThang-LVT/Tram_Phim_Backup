@@ -176,13 +176,25 @@ export function normalizeShowtimeSeat(raw: Record<string, unknown>): ShowtimeSea
   const seat = (raw.seat as Record<string, unknown>) ?? {};
   const id = pickId(raw, 'id', 'showtimeSeatId', 'showtime_seat_id') ?? 0;
   const seatId = pickId(raw, 'seatId', 'seat_id') ?? pickId(seat, 'seatId', 'seat_id', 'id') ?? id;
-  const rowLabel =
+  let rowLabel =
     pickStr(raw, 'rowLabel', 'row', 'row_name') ??
     pickStr(seat, 'rowLabel', 'row', 'rowLetter', 'row_letter') ??
-    '?';
-  const seatNumber = Number(
-    raw.seatNumber ?? raw.seat_number ?? seat.seatNumber ?? seat.number ?? seat.col ?? 0,
-  );
+    '';
+  const rawSeatNum = raw.seatNumber ?? raw.seat_number ?? seat.seatNumber ?? seat.number ?? seat.col;
+  let seatNumberStr = String(rawSeatNum ?? '');
+  let seatNumber = Number(seatNumberStr);
+
+  let labelStr = pickStr(raw, 'label', 'code');
+  const strForRegex = seatNumberStr || labelStr || '';
+  const match = strForRegex.match(/^([a-zA-Z]+)(\d+)$/);
+  
+  if (match) {
+    if (!rowLabel) rowLabel = match[1].toUpperCase();
+    if (Number.isNaN(seatNumber) || seatNumber === 0) seatNumber = Number(match[2]);
+  }
+  
+  if (!rowLabel) rowLabel = '?';
+  if (Number.isNaN(seatNumber)) seatNumber = 0;
   const status = normalizeSeatStatus(String(raw.status ?? raw.seatStatus ?? seat.status ?? 'AVAILABLE'));
   const seatType = normalizeSeatType(
     String(raw.seatType ?? raw.seat_type ?? seat.seatType ?? seat.type ?? 'STANDARD'),

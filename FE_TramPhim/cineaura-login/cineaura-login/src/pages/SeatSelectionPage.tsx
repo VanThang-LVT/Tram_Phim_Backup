@@ -28,12 +28,7 @@ function seatPrice(s: ShowtimeSeatResponse, fallback: number): number {
   return s.price != null && !Number.isNaN(s.price) ? s.price : fallback;
 }
 
-function rowTone(row: string, seats: ShowtimeSeatResponse[]): 'standard' | 'vip' | 'couple' {
-  const t = seats[0]?.seatType;
-  if (t === 'VIP') return 'vip';
-  if (t === 'COUPLE') return 'couple';
-  if (/^[fghij]/i.test(row)) return 'vip';
-  if (/^l/i.test(row)) return 'couple';
+function rowTone(_row: string, _seats: ShowtimeSeatResponse[]): 'standard' | 'vip' | 'couple' {
   return 'standard';
 }
 
@@ -261,8 +256,8 @@ export function SeatSelectionPage() {
                           {rowSeats.map((s) => {
                             const taken = s.status === 'BOOKED' || s.status === 'OCCUPIED' || s.status === 'DISABLED';
                             const isSelected = selected.has(s.seatId);
-                            const isCouple = s.seatType === 'COUPLE' || tone === 'couple';
-                            const isVip = s.seatType === 'VIP' || tone === 'vip';
+                            const isCouple = false;
+                            const isVip = false;
 
                             if (taken) {
                               return (
@@ -295,7 +290,7 @@ export function SeatSelectionPage() {
                                     : base
                                 }`}
                               >
-                                {isCouple ? s.label || `Đôi ${s.seatNumber}` : String(s.seatNumber || s.label)}
+                                {isCouple ? s.label || `Đôi ${s.seatNumber}` : s.label}
                               </button>
                             );
                           })}
@@ -312,18 +307,10 @@ export function SeatSelectionPage() {
               </div>
             )}
 
-            <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto px-4 py-6 bg-surface-container-lowest rounded-3xl border border-surface-container-high/20">
+            <div className="mt-10 flex flex-wrap justify-center gap-6 md:gap-12 max-w-4xl mx-auto px-4 py-6 bg-surface-container-lowest rounded-3xl border border-surface-container-high/20">
               <LegendItem color="bg-surface-container-highest" label="Thường (trống)" />
-              <LegendItem
-                color="bg-tertiary-container/30 border border-tertiary/10"
-                label="VIP"
-              />
-              <LegendItem
-                color="bg-secondary-container/50 border border-secondary/20"
-                label="Couple / đôi"
-              />
               <LegendItem color="bg-primary" label="Đang chọn" />
-              <div className="col-span-2 md:col-span-4 flex items-center gap-3">
+              <div className="flex items-center gap-3">
                 <div className="w-5 h-5 rounded-md bg-surface-dim/50 flex items-center justify-center text-outline-variant">
                   <span className="material-symbols-outlined text-[12px]">close</span>
                 </div>
