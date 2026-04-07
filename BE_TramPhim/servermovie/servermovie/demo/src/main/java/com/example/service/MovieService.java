@@ -39,6 +39,16 @@ public class MovieService {
         return movieRepository.searchMovies(normalizedTitle, genreId);
     }
 
+    public List<Movie> getNowShowingMovies() {
+        LocalDate currentDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return movieRepository.findNowShowingMovies(currentDate);
+    }
+
+    public List<Movie> getComingSoonMovies() {
+        LocalDate currentDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return movieRepository.findComingSoonMovies(currentDate);
+    }
+
     public List<TopBookedMovieResponse> getTop5BookedMovies() {
         LocalDate currentDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         return movieRepository.findTop5BookedMovies(currentDate);

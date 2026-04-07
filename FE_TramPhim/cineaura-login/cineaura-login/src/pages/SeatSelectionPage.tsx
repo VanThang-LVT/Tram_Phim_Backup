@@ -188,7 +188,7 @@ export function SeatSelectionPage() {
                 Chọn ghế
               </h1>
               <p className="text-[11px] sm:text-xs text-on-surface-variant font-medium truncate">
-                CineAura Bright
+                Trạm Phim
                 {showtime?.screenName ? ` • ${showtime.screenName}` : ''}
               </p>
             </div>

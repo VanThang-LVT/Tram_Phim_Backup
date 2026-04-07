@@ -23,6 +23,22 @@ public interface MovieRepository extends JpaRepository<Movie, Integer> {
             """)
     List<Movie> searchMovies(@Param("title") String title, @Param("genreId") Integer genreId);
 
+    @Query("""
+            select m
+            from Movie m
+            where m.release_date <= :currentDate
+            order by m.release_date desc, m.movie_id desc
+            """)
+    List<Movie> findNowShowingMovies(@Param("currentDate") LocalDate currentDate);
+
+    @Query("""
+            select m
+            from Movie m
+            where m.release_date > :currentDate
+            order by m.release_date asc, m.movie_id desc
+            """)
+    List<Movie> findComingSoonMovies(@Param("currentDate") LocalDate currentDate);
+
     @Query(value = """
             select
                 m.movie_id as movieId,

@@ -6,7 +6,7 @@ import { clearSession, getStoredSession } from '../auth/session';
 
 const PAGE_SIZE = 8;
 const POSTER_FALLBACK =
-  'https://placehold.co/480x720/eef1f4/595c5e?text=CineAura&font=source-sans-pro';
+  'https://placehold.co/480x720/eef1f4/595c5e?text=Tram+Phim&font=source-sans-pro';
 
 export function MovieListPage() {
   const [user, setUser] = useState<LoginResponse | null>(() => getStoredSession());
@@ -103,7 +103,7 @@ export function MovieListPage() {
         <div className="flex justify-between items-center px-6 py-4 max-w-7xl mx-auto">
           <div className="flex items-center gap-8">
             <Link className="text-2xl font-bold tracking-tighter text-blue-600 font-headline" to="/">
-              CineAura
+              Trạm Phim
             </Link>
             <div className="hidden md:flex items-center gap-6">
               <Link
@@ -273,10 +273,10 @@ export function MovieListPage() {
         <div className="flex flex-col md:flex-row justify-between items-center px-8 max-w-7xl mx-auto gap-8">
           <div className="flex flex-col gap-4">
             <Link className="text-lg font-bold text-slate-900 font-headline" to="/">
-              CineAura
+              Trạm Phim
             </Link>
             <p className="text-slate-500 text-sm max-w-xs">
-              Hào quang của sự thuần khiết. Trải nghiệm điện ảnh đỉnh cao với CineAura Cinema.
+              Hào quang của sự thuần khiết. Trải nghiệm điện ảnh đỉnh cao với Trạm Phim.
             </p>
             <div className="flex gap-4">
               <a className="text-slate-400 hover:text-primary transition-colors" href="#" aria-label="Web">
@@ -311,7 +311,7 @@ export function MovieListPage() {
             </div>
           </div>
           <div className="text-slate-500 text-sm text-center md:text-right">
-            © 2024 CineAura Cinema. Aura of Clarity Experience.
+            © 2024 Trạm Phim. Tất cả quyền được bảo lưu.
           </div>
         </div>
       </footer>

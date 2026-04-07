@@ -44,6 +44,17 @@ public class MovieController {
             @RequestParam(required = false) Integer genreId) {
         return movieService.searchMovies(title, genreId);
     }
+
+    @GetMapping("/now-showing")
+    public List<Movie> getNowShowingMovies() {
+        return movieService.getNowShowingMovies();
+    }
+
+    @GetMapping("/coming-soon")
+    public List<Movie> getComingSoonMovies() {
+        return movieService.getComingSoonMovies();
+    }
+
     @GetMapping("/top-booked")
     public List<TopBookedMovieResponse> getTop5BookedMovies() {
         return movieService.getTop5BookedMovies();

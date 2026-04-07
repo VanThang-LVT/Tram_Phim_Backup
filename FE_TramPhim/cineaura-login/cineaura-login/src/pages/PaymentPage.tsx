@@ -264,7 +264,7 @@ export function PaymentPage() {
                 Thanh toán chuyển khoản
               </h1>
               <p className="text-[11px] sm:text-xs text-on-surface-variant font-medium truncate">
-                Đơn #{bookingId} • CineAura Bright
+                Đơn #{bookingId} • Trạm Phim
               </p>
             </div>
           </div>

@@ -105,7 +105,7 @@ export function RegisterPage() {
                     to="/"
                     className="text-4xl font-headline font-black tracking-tighter text-white hover:opacity-90"
                   >
-                    CineAura Bright
+                    Trạm Phim
                   </Link>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-headline font-bold leading-tight mb-3 tracking-tight">
@@ -138,7 +138,7 @@ export function RegisterPage() {
               <div className="mb-10">
                 <div className="md:hidden mb-6">
                   <Link to="/" className="text-2xl font-headline font-black text-primary tracking-tighter">
-                    CineAura Bright
+                    Trạm Phim
                   </Link>
                 </div>
                 <h2 className="text-3xl font-headline font-extrabold text-on-surface tracking-tight mb-2">
@@ -288,7 +288,7 @@ export function RegisterPage() {
 
       <footer className="w-full py-8 px-6 text-center">
         <p className="text-sm text-outline-variant font-body">
-          © 2024 CineAura Bright. Hào quang của sự thuần khiết.
+          © 2024 Trạm Phim. Hào quang của sự thuần khiết.
         </p>
       </footer>
     </div>

@@ -5,9 +5,8 @@ import { fetchMovies, type Movie } from '../api/movies';
 import { clearSession, getStoredSession } from '../auth/session';
 
 const POSTER_FALLBACK =
-  'https://placehold.co/480x720/eef1f4/595c5e?text=CineAura&font=source-sans-pro';
+  'https://placehold.co/480x720/eef1f4/595c5e?text=Tram+Phim&font=source-sans-pro';
 
-/** Dùng khi API lỗi hoặc chưa đủ 3 phim — khớp dữ liệu mẫu từ backend */
 const FALLBACK_SPOTLIGHT: Movie[] = [
   {
     id: 1,
@@ -42,7 +41,48 @@ const FALLBACK_SPOTLIGHT: Movie[] = [
     releaseDate: '2022-10-01',
     genres: [{ id: 5, name: 'Kinh dị' }],
   },
+  {
+    id: 4,
+    title: 'The Matrix',
+    description: 'Cyberpunk classic',
+    duration: 136,
+    posterUrl: 'https://image.tmdb.org/t/p/w500/aOiQ24fB0onErVJ4zi6ypKr4Eh2.jpg',
+    releaseDate: '2023-10-01',
+    genres: [
+      { id: 6, name: 'Khoa học viễn tưởng' },
+      { id: 7, name: 'Hành động' },
+    ],
+  },
+  {
+    id: 5,
+    title: 'Interstellar',
+    description: 'Space adventure',
+    duration: 169,
+    posterUrl: 'https://image.tmdb.org/t/p/w500/rAiYTfKGqDCRIIqoNMqCFx9ZuaQ.jpg',
+    releaseDate: '2022-11-07',
+    genres: [
+      { id: 8, name: 'Phiêu lưu' },
+      { id: 9, name: 'Khoa học viễn tưởng' },
+    ],
+  },
 ];
+
+function parseDateOnly(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const d = new Date(value.slice(0, 10));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function isUpcomingMovie(m: Movie, today: Date): boolean {
+  const d = parseDateOnly(m.releaseDate);
+  return d != null && d.getTime() > today.getTime();
+}
+
+function sortByReleaseDateDesc(a: Movie, b: Movie): number {
+  const da = parseDateOnly(a.releaseDate)?.getTime() ?? 0;
+  const db = parseDateOnly(b.releaseDate)?.getTime() ?? 0;
+  return db - da;
+}
 
 function genreLine(m: Movie): string {
   if (m.genres?.length) return m.genres.map((g) => g.name).join(' · ');
@@ -68,8 +108,11 @@ const HERO_BANNER_IMAGES = [
 export function HomePage() {
   const [user, setUser] = useState<LoginResponse | null>(() => getStoredSession());
   const [spotlight, setSpotlight] = useState<Movie[]>(FALLBACK_SPOTLIGHT);
+  const [comingSoon, setComingSoon] = useState<Movie[]>([]);
+  const [movieError, setMovieError] = useState<string | null>(null);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const heroSlideDirRef = useRef(1);
+  const comingSoonListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const ms = 5000;
@@ -110,15 +153,27 @@ export function HomePage() {
       try {
         const list = await fetchMovies();
         if (cancelled) return;
-        if (list.length >= 3) {
-          setSpotlight(list.slice(0, 3));
-        } else if (list.length > 0) {
-          const seen = new Set(list.map((m) => m.id));
+        const sorted = [...list].sort(sortByReleaseDateDesc);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const upcoming = sorted.filter((m) => isUpcomingMovie(m, today));
+        const nowShowing = sorted.filter((m) => !isUpcomingMovie(m, today));
+        if (nowShowing.length >= 5) {
+          setSpotlight(nowShowing.slice(0, 5));
+        } else if (nowShowing.length > 0) {
+          const seen = new Set(nowShowing.map((m) => m.id));
           const pad = FALLBACK_SPOTLIGHT.filter((m) => !seen.has(m.id));
-          setSpotlight([...list, ...pad].slice(0, 3));
+          setSpotlight([...nowShowing, ...pad].slice(0, 5));
+        } else {
+          setSpotlight(FALLBACK_SPOTLIGHT.slice(0, 5));
         }
-      } catch {
-        if (!cancelled) setSpotlight(FALLBACK_SPOTLIGHT);
+        setComingSoon(upcoming.slice(0, 8));
+        setMovieError(null);
+      } catch (e) {
+        if (cancelled) return;
+        setSpotlight(FALLBACK_SPOTLIGHT);
+        setComingSoon([]);
+        setMovieError(e instanceof Error ? e.message : 'Không tải được danh sách phim');
       }
     })();
     return () => {
@@ -132,6 +187,16 @@ export function HomePage() {
     window.dispatchEvent(new Event('cineaura-session'));
   }, []);
 
+  const scrollComingSoon = useCallback((direction: 'left' | 'right') => {
+    const el = comingSoonListRef.current;
+    if (!el) return;
+    const step = Math.max(320, Math.round(el.clientWidth * 0.7));
+    el.scrollBy({
+      left: direction === 'left' ? -step : step,
+      behavior: 'smooth',
+    });
+  }, []);
+
   const displayName = user?.full_name?.trim() || user?.email || 'Thành viên';
 
   return (
@@ -140,7 +205,7 @@ export function HomePage() {
         <div className="flex justify-between items-center px-8 py-4 max-w-7xl mx-auto">
           <div className="flex items-center gap-12">
             <Link className="text-2xl font-black text-blue-600 tracking-tighter font-headline" to="/">
-              CineAura
+              Trạm Phim
             </Link>
             <div className="hidden md:flex items-center gap-8">
               <Link
@@ -213,14 +278,14 @@ export function HomePage() {
       <main className="pt-20">
         <section className="relative px-4 sm:px-8 py-8 sm:py-12 max-w-7xl mx-auto">
           <div className="relative w-full rounded-[2rem] sm:rounded-[2.5rem] overflow-hidden bg-black isolate shadow-lg shadow-black/15 ring-1 ring-white/5">
-            <div className="relative w-full h-[min(46vh,440px)] min-h-[220px] sm:min-h-[260px] sm:h-[min(48vh,480px)]">
+            <div className="relative w-full h-[300px] sm:h-[350px] md:h-[450px] lg:h-[500px]">
               {HERO_BANNER_IMAGES.map((src, idx) => (
                 <img
                   key={src}
                   alt=""
-                  className={`absolute inset-0 m-auto h-full w-full object-contain object-center transition-opacity duration-500 ease-out ${
-                    idx === heroSlideIndex ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
-                  }`}
+                  className={`absolute inset-0 m-auto h-full w-full object-cover object-center transition-opacity duration-500 ease-out ${
+  idx === heroSlideIndex ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+}`}
                   src={src}
                   referrerPolicy="no-referrer"
                   decoding="async"
@@ -339,60 +404,61 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            {spotlight[0] && <SpotlightFeatureCard movie={spotlight[0]} />}
-            {spotlight[1] && <SpotlightSideCard movie={spotlight[1]} />}
-            {spotlight[2] && <SpotlightSideCard movie={spotlight[2]} />}
-          </div>
+         <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-8">
+  {/* Thẻ 1: Chiếm 2 cột, 2 hàng bên trái */}
+  {spotlight[0] && (
+    <div className="md:col-span-2 md:row-span-2">
+      <SpotlightFeatureCard movie={spotlight[0]} />
+    </div>
+  )}
+  
+  {/* Thẻ 2, 3, 4, 5: Mỗi thẻ chiếm 1 cột, tự điền vào không gian 2x2 bên phải */}
+  {spotlight.slice(1, 5).map((movie) => (
+    <div key={movie.id} className="md:col-span-1 md:row-span-1">
+      <SpotlightSideCard movie={movie} />
+    </div>
+  ))}
+</div>
+          {!spotlight.length && (
+            <p className="mt-6 text-sm text-on-surface-variant">
+              {movieError ?? 'Chưa có dữ liệu phim đang chiếu từ cơ sở dữ liệu.'}
+            </p>
+          )}
         </section>
 
         <section className="bg-surface-container-low py-20 overflow-hidden">
           <div className="max-w-7xl mx-auto px-8">
             <div className="flex justify-between items-center mb-12">
               <h2 className="text-4xl font-black font-headline tracking-tighter text-on-surface">Phim Sắp Chiếu</h2>
-              <div className="flex gap-4">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  className="w-12 h-12 rounded-full bg-white flex items-center justify-center text-primary shadow-sm hover:shadow-md transition-shadow"
-                  aria-label="Trước"
+                  onClick={() => scrollComingSoon('left')}
+                  className="w-11 h-11 rounded-full bg-white flex items-center justify-center text-primary shadow-sm hover:shadow-md transition-shadow"
+                  aria-label="Xem phim sắp chiếu trước"
                 >
                   <span className="material-symbols-outlined">chevron_left</span>
                 </button>
                 <button
                   type="button"
-                  className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white shadow-sm hover:shadow-md transition-shadow"
-                  aria-label="Sau"
+                  onClick={() => scrollComingSoon('right')}
+                  className="w-11 h-11 rounded-full bg-primary flex items-center justify-center text-white shadow-sm hover:shadow-md transition-shadow"
+                  aria-label="Xem phim sắp chiếu sau"
                 >
                   <span className="material-symbols-outlined">chevron_right</span>
                 </button>
               </div>
             </div>
-            <div className="flex gap-8 overflow-x-auto hide-scrollbar pb-8 -mx-4 px-4">
-              <ComingSoonCard
-                title="Joker: Folie à Deux"
-                meta="Tâm lý, Âm nhạc"
-                date="04.10.2024"
-                poster="https://lh3.googleusercontent.com/aida-public/AB6AXuD3oaOfwi-fCSHZGEiWS5IkYz9HMuTt9-STHJ7lEBkmzRIqva9szuwSvRtrdfr767e1UWHF7eNfY24vNK2LKGyMkmVWTCq_-iu-zr9CNEhX_cBf2hoWmAy1lmRH0mdqAUVrzRQRDz0DuKjPxMoFnLt9ySpTMZ2dA8wV02pc8kPx3UsHHradMMKi5lqxGywjqzq56FCgojXAucFhUXZFwIG79afgcX8XE88SvuICw3R6V5sR_fMu1ESd66o-5yfuLorhZtX3MbsmVo0P"
-              />
-              <ComingSoonCard
-                title="Võ Sĩ Giác Đấu II"
-                meta="Hành động, Sử thi"
-                date="22.11.2024"
-                poster="https://lh3.googleusercontent.com/aida-public/AB6AXuBTBjJD2oVwwNQmAkeop3a15LQQ8ova0ABcUDj32CdisUb5TdDFWGFYT3q98KLREcC6zqkPLZGKEXtzA9m5wzdeud2xMSFFGU5yFfFxRyhV12F_r61SC7iH1T69fUFBQEOZsaPpMqIBwWSnaQMDXNzNuExc4ywo6RDPP17t-uGTLUORciTY7GFU1JqDLogPfhIvVtDBIcT5ZmuR8y6rhI-mGUu9f6JjleBGlFM9BUQ6DYpy-PRtewO5eoRJqf_n-_L66m9nzz-LyPZ0"
-              />
-              <ComingSoonCard
-                title="Hành Trình Của Moana 2"
-                meta="Hoạt hình, Phiêu lưu"
-                date="27.11.2024"
-                poster="https://lh3.googleusercontent.com/aida-public/AB6AXuCgAXA1rrBaRDUACE-WUbrZULSEeQlQ8oLuTuWRf1JzJA28aAWe6mWbIGhKHYukyH3KXJi9DN2Sot75XXlQocXSjQu-zsdKzye_mDZLhqhFq0fIMh5fp5Bg6iqNOppkoHCrNNzqKOYEx5OA9qzG5PfHFRO_G3TeCozv1ivllqxDqeTSIK2z8Z5lRyJbg03T1jy-zCtvOvAt_qpY7_jz6vZmO84kcsrDhJHD8Mp7dxdY0mK7omiBPhOJu645VkwVO3E7vetuJsTK69lc"
-              />
-              <ComingSoonCard
-                title="Deadpool & Wolverine"
-                meta="Hành động, Hài hước"
-                date="26.07.2024"
-                poster="https://lh3.googleusercontent.com/aida-public/AB6AXuCSuxbj6C_FJZOXck_7jl1ixKs0zLNEdw0fUAC2XcnM4PKUDy1lnk1pB9z6Gu65cmSeFl7UY-IjgMAeFTcVGALMaK-HQi4IWM9m9lzLF8W4ToD2dTv8UGUkB0LTym9FsvGMrtukoaBct4Erx--B5sHyHXeY3OvWGiYXDyJCTsZmO1YEUXO5wJGbEoAD-BimE3gjt6g6gdMUqv1wzJ3E2rM_IJn1-dKDWkDF5yrjSQxegTxD36NaoLaIimsHpbF408YkxYK-yz6t2HHF"
-              />
+            <div ref={comingSoonListRef} className="flex gap-8 overflow-x-auto hide-scrollbar pb-8 -mx-4 px-4">
+              {comingSoon.map((movie) => (
+                <ComingSoonCard key={movie.id} movie={movie} />
+              ))}
             </div>
+            {!comingSoon.length && (
+              <p className="text-sm text-on-surface-variant">
+                {movieError ?? 'Hiện chưa có phim sắp chiếu trong cơ sở dữ liệu.'}
+              </p>
+            )}
           </div>
         </section>
 
@@ -464,7 +530,7 @@ export function HomePage() {
               Đừng bỏ lỡ bất kỳ bộ phim nào
             </h2>
             <p className="text-slate-500 max-w-xl text-lg font-medium mb-12 relative z-10">
-              Đăng ký nhận thông tin về các bộ phim mới nhất, ưu đãi độc quyền và sự kiện tại CineAura.
+              Đăng ký nhận thông tin về các bộ phim mới nhất, ưu đãi độc quyền và sự kiện tại Trạm Phim.
             </p>
             <form
               className="flex flex-col md:flex-row gap-4 w-full max-w-lg relative z-10"
@@ -492,10 +558,10 @@ export function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 px-8 max-w-7xl mx-auto">
           <div className="space-y-6">
             <Link className="text-3xl font-bold text-blue-600 font-headline tracking-tighter" to="/">
-              CineAura
+              Trạm Phim
             </Link>
             <p className="text-slate-500 font-medium leading-relaxed">
-              © 2024 CineAura. Trải nghiệm điện ảnh thuần khiết. Chúng tôi mang đến những giây phút giải trí tuyệt vời nhất với công nghệ chiếu phim hiện đại.
+              © 2024 Trạm Phim. Trải nghiệm điện ảnh thuần khiết. Chúng tôi mang đến những giây phút giải trí tuyệt vời nhất với công nghệ chiếu phim hiện đại.
             </p>
             <div className="flex gap-4">
               <a
@@ -590,7 +656,7 @@ export function HomePage() {
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-8 mt-16 pt-8 border-t border-slate-200 text-center">
-          <p className="text-slate-400 text-sm">© 2024 CineAura. Tất cả quyền được bảo lưu.</p>
+          <p className="text-slate-400 text-sm">© 2024 Trạm Phim. Tất cả quyền được bảo lưu.</p>
         </div>
       </footer>
     </div>
@@ -605,32 +671,40 @@ function SpotlightFeatureCard({ movie }: { movie: Movie }) {
   return (
     <Link
       to={`/phim/${movie.id}`}
-      className="md:col-span-2 md:row-span-2 group relative block overflow-hidden rounded-[2rem] bg-surface-container-lowest ring-1 ring-black/5 shadow-md"
+      // Thêm md:col-span-2 để chiếm 2 cột, đặt min-h để cân bằng chiều cao với 2 thẻ bên cạnh
+      className="md:col-span-2 h-full min-h-[460px] group relative flex flex-col overflow-hidden rounded-[2rem] bg-black ring-1 ring-black/5 shadow-md"
     >
-      <img
-        className="w-full h-full min-h-[300px] md:min-h-[440px] object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-        alt={movie.title}
-        src={poster}
-        onError={(e) => {
-          const el = e.currentTarget;
-          if (el.dataset.fb === '1') return;
-          el.dataset.fb = '1';
-          el.src = POSTER_FALLBACK;
-        }}
-      />
-      <div className="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center gap-2">
-        <span className="rounded-lg bg-black/55 backdrop-blur-sm px-3 py-1.5 text-xs font-bold text-white">
-          {g}
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-lg bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm">
-          <span className="material-symbols-outlined text-sm">schedule</span>
-          {dur}
-        </span>
+      <div className="relative flex-1 overflow-hidden">
+        <img
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          alt={movie.title}
+          src={poster}
+          onError={(e) => {
+            const el = e.currentTarget;
+            if (el.dataset.fb === '1') return;
+            el.dataset.fb = '1';
+            el.src = POSTER_FALLBACK;
+          }}
+        />
+        {/* Tag Thể loại & Thời lượng nằm ngang trên cùng bên trái */}
+        <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-black/70 backdrop-blur-md px-3 py-1.5 text-xs font-bold text-white uppercase tracking-wider">
+            {g}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-black/70 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+            <span className="material-symbols-outlined text-sm">schedule</span>
+            {dur}
+          </span>
+        </div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-6 pb-6 pt-24 md:px-8 md:pb-8 md:pt-28">
-        <h3 className="mb-2 font-headline text-2xl font-bold text-white md:text-3xl">{movie.title}</h3>
-        <p className="mb-4 line-clamp-2 text-sm text-white/85">{movie.description?.trim() || g}</p>
-        <span className="inline-flex w-full items-center justify-center rounded-xl bg-primary py-3 text-center text-sm font-bold text-white md:w-auto md:px-8">
+      
+      {/* Vùng text có gradient đen bọc lên ảnh */}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-6 pb-6 pt-32 md:px-8 md:pb-8 flex flex-col items-start">
+        <h3 className="mb-2 font-headline text-3xl font-bold text-white">{movie.title}</h3>
+        <p className="mb-4 line-clamp-2 text-sm text-white/80 font-medium">{movie.description?.trim() || 'Siêu phẩm viễn tưởng cực hay'}</p>
+        
+        {/* Nút Đặt vé màu xanh giống ảnh */}
+        <span className="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 transition-colors px-8 py-2.5 text-sm font-bold text-white shadow-lg">
           Đặt vé
         </span>
       </div>
@@ -646,11 +720,12 @@ function SpotlightSideCard({ movie }: { movie: Movie }) {
   return (
     <Link
       to={`/phim/${movie.id}`}
-      className="group overflow-hidden rounded-[2rem] bg-surface-container-lowest transition-all hover:-translate-y-1 hover:shadow-xl"
+      // Chiếm 1 cột (mặc định), nền trắng
+      className="md:col-span-1 group flex h-full min-h-[460px] flex-col overflow-hidden rounded-[2rem] bg-white ring-1 ring-slate-200 transition-all hover:-translate-y-1 hover:shadow-xl shadow-sm"
     >
-      <div className="relative aspect-[2/3] overflow-hidden">
+      <div className="relative flex-1 overflow-hidden">
         <img
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           alt={movie.title}
           src={poster}
           onError={(e) => {
@@ -660,21 +735,25 @@ function SpotlightSideCard({ movie }: { movie: Movie }) {
             el.src = POSTER_FALLBACK;
           }}
         />
-        <div className="absolute left-3 top-3 flex max-w-[90%] flex-col gap-1.5">
-          <span className="rounded-md bg-black/55 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
-            {g}
+        
+        {/* Tag xếp dọc như trong ảnh */}
+        <div className="absolute left-4 top-4 flex flex-col gap-2">
+          <span className="w-fit rounded-lg bg-black/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
+            {g.split('·')[0].trim()} {/* Lấy từ khóa thể loại đầu tiên cho gọn */}
           </span>
-          <span className="inline-flex w-fit items-center gap-0.5 rounded-md bg-white/90 px-2 py-1 text-[10px] font-bold text-on-surface">
-            <span className="material-symbols-outlined text-xs">schedule</span>
+          <span className="inline-flex w-fit items-center gap-1 rounded-lg bg-white/95 shadow-sm px-2.5 py-1 text-[10px] font-bold text-slate-800">
+            <span className="material-symbols-outlined text-[14px]">schedule</span>
             {dur}
           </span>
         </div>
       </div>
-      <div className="p-5">
-        <h3 className="mb-1 font-headline text-lg font-bold text-on-surface line-clamp-2 group-hover:text-primary">
+      
+      {/* Phần text phía dưới nền trắng */}
+      <div className="p-5 bg-white shrink-0">
+        <h3 className="mb-1 font-headline text-lg font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
           {movie.title}
         </h3>
-        <p className="text-sm font-medium text-slate-500">
+        <p className="text-sm font-medium text-slate-500 line-clamp-1">
           {g} · {dur}
         </p>
       </div>
@@ -682,22 +761,16 @@ function SpotlightSideCard({ movie }: { movie: Movie }) {
   );
 }
 
-function ComingSoonCard({
-  title,
-  meta,
-  date,
-  poster,
-}: {
-  title: string;
-  meta: string;
-  date: string;
-  poster: string;
-}) {
+function ComingSoonCard({ movie }: { movie: Movie }) {
+  const poster = pickPoster(movie);
+  const meta = genreLine(movie);
+  const date = movie.releaseDate?.slice(0, 10) ?? 'Đang cập nhật';
+  const title = movie.title;
   return (
-    <div className="min-w-[300px] group">
+    <Link to={`/phim/${movie.id}`} className="min-w-[300px] group block">
       <div className="aspect-[2/3] rounded-[2rem] overflow-hidden mb-6 relative">
         <img
-          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           alt={title}
           src={poster}
         />
@@ -711,6 +784,6 @@ function ComingSoonCard({
         {title}
       </h3>
       <p className="text-slate-500 font-medium">{meta}</p>
-    </div>
+    </Link>
   );
 }

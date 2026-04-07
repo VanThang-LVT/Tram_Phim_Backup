@@ -63,7 +63,7 @@ export function LoginPage() {
               to="/"
               className="inline-block text-white text-2xl md:text-3xl font-black tracking-tight brand hover:opacity-90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
             >
-              CineAura Bright
+              Trạm Phim
             </Link>
             <p className="max-w-[16rem] text-sm font-semibold leading-snug text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)]">
               Đặt vé — chọn ghế — thanh toán nhanh.
@@ -75,7 +75,7 @@ export function LoginPage() {
           <div className="mb-10 text-center md:text-left">
             <div className="md:hidden flex justify-center mb-6">
               <Link to="/" className="text-primary text-3xl font-black tracking-tight brand">
-                CineAura Bright
+                Trạm Phim
               </Link>
             </div>
             <h2 className="text-3xl font-extrabold text-on-surface mb-2 tracking-tight">Đăng nhập</h2>
@@ -246,7 +246,7 @@ export function LoginPage() {
 
       <footer className="fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-7xl px-8 hidden md:block">
         <div className="flex justify-between items-center py-2 opacity-50">
-          <p className="font-['Inter'] text-xs text-slate-500">© 2024 CineAura Bright. Đặt vé xem phim trực tuyến.</p>
+          <p className="font-['Inter'] text-xs text-slate-500">© 2024 Trạm Phim. Đặt vé xem phim trực tuyến.</p>
           <div className="flex gap-4">
             <span className="material-symbols-outlined text-lg">local_movies</span>
             <span className="material-symbols-outlined text-lg">stadium</span>

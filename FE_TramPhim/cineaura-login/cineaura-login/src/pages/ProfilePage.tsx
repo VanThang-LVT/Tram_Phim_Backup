@@ -116,7 +116,7 @@ export function ProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
             <div>
               <h2 className="font-headline text-lg font-bold text-on-surface">Vé đã đặt</h2>
-              <p className="text-sm text-on-surface-variant mt-0.5">Lịch sử đơn vé của bạn trên CineAura Bright</p>
+              <p className="text-sm text-on-surface-variant mt-0.5">Lịch sử đơn vé của bạn trên Trạm Phim</p>
             </div>
             <button
               type="button"

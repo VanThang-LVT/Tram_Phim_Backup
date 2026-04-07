@@ -10,7 +10,7 @@ import {
 import { clearSession, getStoredSession } from '../auth/session';
 
 const POSTER_FALLBACK =
-  'https://placehold.co/480x720/eef1f4/595c5e?text=CineAura&font=source-sans-pro';
+  'https://placehold.co/480x720/eef1f4/595c5e?text=Tram+Phim&font=source-sans-pro';
 
 function formatIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -151,7 +151,7 @@ export function MovieDetailPage() {
         <div className="flex justify-between items-center px-8 py-4 max-w-7xl mx-auto">
           <div className="flex items-center gap-8">
             <Link className="text-2xl font-black text-blue-600 tracking-tighter font-headline" to="/">
-              CineAura Bright
+              Trạm Phim
             </Link>
             <div className="hidden md:flex items-center gap-6">
               <Link className="text-slate-600 font-medium font-headline hover:text-blue-500 transition-colors" to="/">
@@ -305,7 +305,7 @@ export function MovieDetailPage() {
                   <div>
                     <p className="font-bold text-on-tertiary-container">Ưu đãi thành viên</p>
                     <p className="text-sm text-tertiary mt-1">
-                      Đăng nhập để tích điểm và nhận ưu đãi khi đặt vé qua CineAura Bright.
+                      Đăng nhập để tích điểm và nhận ưu đãi khi đặt vé qua Trạm Phim.
                     </p>
                   </div>
                 </div>
@@ -401,9 +401,9 @@ export function MovieDetailPage() {
         <div className="px-8 max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-6 text-sm text-slate-500">
           <div>
             <Link className="text-lg font-bold text-blue-600 font-headline" to="/">
-              CineAura Bright
+              Trạm Phim
             </Link>
-            <p className="mt-2">© 2024 CineAura Bright. Đặt vé xem phim trực tuyến.</p>
+            <p className="mt-2">© 2024 Trạm Phim. Đặt vé xem phim trực tuyến.</p>
           </div>
           <Link className="text-primary font-bold self-start" to="/phim">
             ← Danh sách phim
