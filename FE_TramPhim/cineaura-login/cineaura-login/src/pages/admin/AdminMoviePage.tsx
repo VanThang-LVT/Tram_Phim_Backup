@@ -19,7 +19,15 @@ interface Movie {
   status?: string;
 }
 
-const API_URL = 'http://localhost:8080/api/admin/movies';
+import { getStoredToken } from '../../auth/session';
+
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
+const API_URL = `${baseUrl}/api/admin/movies`;
+
+const authHeaders = () => {
+  const token = getStoredToken();
+  return token ? { 'Authorization': `Bearer ${token}` } : {};
+};
 
 export function AdminMoviePage() {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -55,9 +63,10 @@ export function AdminMoviePage() {
   const fetchMovies = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch(API_URL);
+      const res = await fetch(API_URL, { headers: authHeaders() });
+      if (!res.ok) throw new Error('Failed to load');
       const data = await res.json();
-      setMovies(data || []);
+      setMovies(Array.isArray(data) ? data : []);
     } catch (error) {
       showToast("Lỗi khi tải danh sách phim từ máy chủ!", "error");
     } finally {
@@ -74,7 +83,10 @@ export function AdminMoviePage() {
   const executeDelete = async () => {
     if (!movieToDelete) return;
     try {
-      const res = await fetch(`${API_URL}/${movieToDelete}`, { method: 'DELETE' });
+      const res = await fetch(`${API_URL}/${movieToDelete}`, { 
+        method: 'DELETE',
+        headers: authHeaders()
+      });
       if (res.ok) {
         showToast("Đã xóa phim thành công!", "success");
         setMovies(movies.filter(movie => movie.movie_id !== movieToDelete));
@@ -100,7 +112,14 @@ export function AdminMoviePage() {
     const url = editingId ? `${API_URL}/${editingId}` : API_URL;
 
     try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const res = await fetch(url, { 
+        method, 
+        headers: { 
+          'Content-Type': 'application/json',
+          ...authHeaders()
+        }, 
+        body: JSON.stringify(payload) 
+      });
       if (res.ok) {
         setIsModalOpen(false); fetchMovies();
         showToast(editingId ? "Cập nhật thành công!" : "Thêm mới thành công!", "success");
