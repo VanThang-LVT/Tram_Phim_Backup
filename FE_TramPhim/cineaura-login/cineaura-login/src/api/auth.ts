@@ -6,7 +6,7 @@ export type LoginResponse = {
   phone: string;
 };
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
+const apiBase = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
 
 export async function loginApi(username: string, password: string): Promise<LoginResponse> {
   const res = await fetch(`${apiBase}/api/auth/login`, {
@@ -75,4 +75,33 @@ export async function registerApi(payload: RegisterPayload): Promise<RegisterRes
   }
 
   return JSON.parse(text) as RegisterResponse;
+}
+
+export async function loginGG(credential: string): Promise<LoginResponse> {
+  const res = await fetch(`${apiBase}/api/auth/loginGG`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json' 
+    },
+    body: JSON.stringify({ credential }),
+  });
+
+  const text = await res.text();
+
+  if (!res.ok) {
+    let message = 'Đăng nhập Google thất bại';
+    try {
+      const j = JSON.parse(text) as { message?: string; error?: string };
+      message = j.message ?? j.error ?? message;
+    } catch {
+      if (text) message = text;
+    }
+    throw new Error(message);
+  }
+
+  try {
+    return JSON.parse(text) as LoginResponse;
+  } catch {
+    return text as unknown as LoginResponse;
+  }
 }

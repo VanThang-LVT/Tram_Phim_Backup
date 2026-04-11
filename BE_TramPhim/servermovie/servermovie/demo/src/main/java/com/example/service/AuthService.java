@@ -3,7 +3,7 @@ package com.example.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.example.dto.RegisterRequest;
+
 import com.example.entity.Role;
 import com.example.entity.User;
 import com.example.entity.UserRole;
@@ -35,20 +35,20 @@ public class AuthService {
         return user;
     }
 
-    public User register(RegisterRequest request) {
-        if (userRepository.existsByUsername(request.username)) {
+    public User register(String username, String password, String full_name, String email, String phone) {
+        if (userRepository.existsByUsername(username)) {
             throw new RuntimeException("Tên đăng nhập đã tồn tại!");
         }
-        if (request.email != null && userRepository.existsByEmail(request.email)) {
+        if (email != null && userRepository.existsByEmail(email)) {
             throw new RuntimeException("Email đã được sử dụng!");
         }
 
         User newUser = new User();
-        newUser.setUsername(request.username);
-        newUser.setPassword(request.password);
-        newUser.setFull_name(request.full_name);
-        newUser.setEmail(request.email);
-        newUser.setPhone(request.phone);
+        newUser.setUsername(username);
+        newUser.setPassword(password);
+        newUser.setFull_name(full_name);
+        newUser.setEmail(email);
+        newUser.setPhone(phone);
         newUser.setStatus(1);
 
         User savedUser = userRepository.save(newUser);
@@ -56,12 +56,14 @@ public class AuthService {
         Role userRole = roleRepository.findByRoleName("USER")
                 .orElseThrow(() -> new RuntimeException(
                         "Lỗi cấu hình: Chưa có quyền 'USER' trong cơ sở dữ liệu!"));
-
         UserRole newUserRole = new UserRole();
         newUserRole.setUser(savedUser);
         newUserRole.setRole(userRole);
         userRoleRepository.save(newUserRole);
 
+        // Gán Role vào Entity để báo cho code bên ngoài biết, tránh NullPointerException
+        savedUser.setUserRoles(java.util.Collections.singletonList(newUserRole));
+        
         return savedUser;
     }
 }
