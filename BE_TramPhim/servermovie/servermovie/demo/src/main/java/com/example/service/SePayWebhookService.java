@@ -92,13 +92,24 @@ public class SePayWebhookService {
             return true;
         }
 
-        Optional<Booking> opt = bookingRepository.findById(bookingId);
+        Optional<Booking> opt = bookingRepository.findByIdWithDetails(bookingId);
         if (opt.isEmpty()) {
-            log.warn("SePay webhook: booking_id={} không tồn tại", bookingId);
+            log.warn("SePay webhook: booking_id={} không tồn tại hoặc lỗi nạp data", bookingId);
             return true;
         }
 
         Booking booking = opt.get();
+
+        // "Đánh thức" các quan hệ Lazy để chuẩn bị cho việc gửi Email chạy ngầm (Async)
+        try {
+            if (booking.getTickets() != null) {
+                booking.getTickets().forEach(t -> {
+                    if (t.getSeat() != null) t.getSeat().getSeat_number();
+                });
+            }
+        } catch (Exception e) {
+            log.warn("SePay webhook: Cảnh báo khi nạp sớm dữ liệu vé: {}", e.getMessage());
+        }
         String status = booking.getStatus() != null ? booking.getStatus().trim() : "";
         if (!"Pending".equalsIgnoreCase(status)) {
             log.info("SePay webhook: booking {} trạng thái {}, bỏ qua", bookingId, status);

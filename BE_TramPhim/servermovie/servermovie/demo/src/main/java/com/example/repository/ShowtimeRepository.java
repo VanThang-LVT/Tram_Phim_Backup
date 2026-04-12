@@ -46,6 +46,8 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Integer> {
     @Query("""
             select s
             from Showtime s
+            join fetch s.movie
+            join fetch s.room
             where s.showtime_id = :showtimeId
             """)
     Optional<Showtime> findDetailById(@Param("showtimeId") Integer showtimeId);

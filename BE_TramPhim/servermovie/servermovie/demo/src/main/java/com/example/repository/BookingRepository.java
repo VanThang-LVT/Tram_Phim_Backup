@@ -19,6 +19,7 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
 
     @Query("""
             select b from Booking b
+            join fetch b.user
             join fetch b.showtime s
             join fetch s.movie m
             join fetch s.room r

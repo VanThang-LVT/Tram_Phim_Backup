@@ -70,14 +70,17 @@ public class ShowtimeService {
     }
 
     // API lay tat ca ghe theo suat chieu
+    @org.springframework.transaction.annotation.Transactional
     public List<ShowtimeSeatResponse> getSeatsByShowtimeId(Integer showtimeId) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime pendingValidAfter = now.minusMinutes(PENDING_HOLD_MINUTES);
 
+        // Don dep cac booking treo qua han
         bookingRepository.cancelExpiredPendingBookings(pendingValidAfter);
 
         Showtime showtime = getShowtimeOrThrow(showtimeId);
         Integer roomId = showtime.getRoom().getRoom_id();
+        Double basePrice = showtime.getPrice() != null ? showtime.getPrice().doubleValue() : 120000.0;
 
         List<Seat> seats = seatRepository.findAllByRoomId(roomId);
         Set<Integer> bookedSeatIds = Set.copyOf(
@@ -91,10 +94,23 @@ public class ShowtimeService {
                     } else if (Boolean.FALSE.equals(seat.getIsActive())) {
                         status = "DISABLED";
                     }
+
+                    // Xu ly seat_number (Vidu: "A1" -> row="A", number="1")
+                    String raw = seat.getSeat_number() != null ? seat.getSeat_number() : "";
+                    String row = "A";
+                    String num = raw;
+                    if (raw.length() > 0 && Character.isLetter(raw.charAt(0))) {
+                        row = String.valueOf(raw.charAt(0));
+                        num = raw.substring(1);
+                    }
+
                     return new ShowtimeSeatResponse(
                             seat.getSeat_id(),
                             roomId,
-                            seat.getSeat_number(),
+                            num,
+                            row,
+                            raw,
+                            basePrice,
                             status);
                 })
                 .toList();

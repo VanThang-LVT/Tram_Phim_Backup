@@ -11,8 +11,11 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ShowtimeSeatResponse {
 
-    private Integer seat_id;
-    private Integer room_id;
-    private String seat_number;
+    private Integer seatId;
+    private Integer roomId;
+    private String seatNumber; // Đây là phần số (ví dụ: 1)
+    private String rowLabel;   // Đây là phần chữ (ví dụ: A)
+    private String label;      // Đây là nhãn đầy đủ (ví dụ: A1)
+    private Double price;
     private String status;
 }
