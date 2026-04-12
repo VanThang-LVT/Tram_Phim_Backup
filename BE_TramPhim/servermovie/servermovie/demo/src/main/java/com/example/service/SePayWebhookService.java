@@ -54,6 +54,7 @@ public class SePayWebhookService {
      */
     @Transactional
     public boolean handleIncomingPayment(SePayWebhookPayload payload) {
+        log.info("SePay Webhook: Bắt đầu xử lý payload ID={}", payload != null ? payload.getId() : "null");
         if (payload == null) {
             log.warn("SePay webhook: payload null");
             return true;
@@ -120,13 +121,14 @@ public class SePayWebhookService {
             booking.setSepayTransactionId(payload.getId());
         }
         bookingRepository.save(booking);
-        log.info("SePay webhook: booking {} đã chuyển sang Paid (sepay id={})", bookingId, payload.getId());
+        log.info("SePay Webhook: Đã cập nhật đơn #{} sang trạng thái Paid", bookingId);
 
         // Gửi email thông báo vé cho khách
+        log.info("SePay Webhook: Đang kích hoạt tiến trình gửi email cho đơn #{}...", bookingId);
         try {
             emailService.sendTicketEmail(booking);
         } catch (Exception e) {
-            log.error("SePay webhook: Lỗi khi kích hoạt gửi mail: {}", e.getMessage());
+            log.error("SePay Webhook: Lỗi khi kích hoạt gửi mail: {}", e.getMessage());
         }
 
         return true;

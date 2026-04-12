@@ -38,7 +38,7 @@ public class EmailService {
         }
 
         String recipientEmail = booking.getUser().getEmail();
-        log.info("EmailService: Đang gửi email vé cho {}", recipientEmail);
+        log.info("EmailService: Đang chuẩn bị gửi email vé cho {} (Đơn #{})", recipientEmail, booking.getBooking_id());
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -52,10 +52,12 @@ public class EmailService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-            log.info("EmailService: Đã gửi email vé thành công cho đơn #{}", booking.getBooking_id());
+            log.info("EmailService: Đã gửi email vé THÀNH CÔNG cho đơn #{}", booking.getBooking_id());
         } catch (Exception e) {
-            log.error("EmailService: Lỗi khi gửi email cho đơn #{}: {}", booking.getBooking_id(), e.getMessage());
-            e.printStackTrace();
+            log.error("EmailService: THẤT BẠI khi gửi email cho đơn #{}. Lỗi: {}", booking.getBooking_id(), e.getMessage());
+            if (e.getCause() != null) {
+                log.error("EmailService: Nguyên nhân gốc: {}", e.getCause().getMessage());
+            }
         }
     }
 
