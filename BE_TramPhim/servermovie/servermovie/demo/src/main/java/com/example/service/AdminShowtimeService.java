@@ -46,6 +46,9 @@ public class AdminShowtimeService {
         st.setEnd_time(payload.getEnd_time());
         st.setPrice(payload.getPrice());
 
+        // KIỂM TRA TRÙNG LỊCH
+        validateOverlap(st.getRoom().getRoom_id(), st.getShow_date(), st.getStart_time(), st.getEnd_time(), null);
+
         return showtimeRepo.save(st);
     }
 
@@ -78,7 +81,22 @@ public class AdminShowtimeService {
         existingShowtime.setEnd_time(payload.getEnd_time());
         existingShowtime.setPrice(payload.getPrice());
 
+        // KIỂM TRA TRÙNG LỊCH (loại trừ ID hiện tại)
+        validateOverlap(room.getRoom_id(), existingShowtime.getShow_date(), existingShowtime.getStart_time(), existingShowtime.getEnd_time(), id);
+
         // 4. Lưu lại
         return showtimeRepo.save(existingShowtime);
+    }
+
+    // Hàm phụ trợ kiểm tra trùng lịch
+    private void validateOverlap(Integer roomId, java.time.LocalDate date, java.time.LocalTime start, java.time.LocalTime end, Integer excludeId) {
+        List<Showtime> overlaps = showtimeRepo.findOverlappingShowtimes(roomId, date, start, end, excludeId);
+        if (!overlaps.isEmpty()) {
+            Showtime first = overlaps.get(0);
+            throw new IllegalArgumentException(String.format(
+                "Lỗi: Phòng chiếu đã có lịch từ %s - %s. Vui lòng chọn khung giờ khác!",
+                first.getStart_time(), first.getEnd_time()
+            ));
+        }
     }
 }

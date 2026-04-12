@@ -7,6 +7,7 @@ import com.example.dto.BookingResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -97,11 +98,19 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/genres/**").permitAll()
-                        .requestMatchers("/api/movies/**").permitAll()
-                        .requestMatchers("/api/showtimes/**").permitAll()
                         .requestMatchers("/api/webhooks/**").permitAll()
-                        // ===== ĐÃ THÊM QUYỀN ADMIN Ở ĐÂY =====
-                        .requestMatchers("/api/admin/**").permitAll()
+                        .requestMatchers("/api/rooms/**").permitAll()
+                        .requestMatchers("/api/seats/**").permitAll()
+                        // ===== MOVIES: GET công khai, POST/PUT/DELETE chỉ ADMIN =====
+                        .requestMatchers(HttpMethod.GET, "/api/movies/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/movies/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/movies/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/movies/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
+                        // ===== SHOWTIMES: GET công khai, POST/PUT/DELETE chỉ ADMIN =====
+                        .requestMatchers(HttpMethod.GET, "/api/showtimes/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/showtimes/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/showtimes/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/showtimes/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
                         .anyRequest().authenticated() // Tất cả các request khác phải đăng nhập
                 );
         return http.build();

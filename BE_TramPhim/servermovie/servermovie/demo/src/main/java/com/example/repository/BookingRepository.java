@@ -1,5 +1,6 @@
 package com.example.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -21,10 +22,48 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             join fetch b.showtime s
             join fetch s.movie m
             join fetch s.room r
+            where b.booking_id = :bookingId
+            """)
+    Optional<Booking> findByIdWithDetails(@Param("bookingId") Integer bookingId);
+
+    @Query("""
+            select b from Booking b
+            join fetch b.showtime s
+            join fetch s.movie m
+            join fetch s.room r
             where b.user.user_id = :userId
             order by b.created_at desc
             """)
     List<Booking> findHistoryForUserWithDetails(@Param("userId") Integer userId);
+
+    @Query("SELECT SUM(b.total_price) FROM Booking b WHERE lower(b.status) = 'paid'")
+    BigDecimal calculateTotalRevenue();
+
+    @Query("SELECT COUNT(t) FROM Ticket t WHERE lower(t.booking.status) = 'paid'")
+    Long countTotalPaidTickets();
+
+    @Query("""
+            SELECT b FROM Booking b
+            JOIN FETCH b.user
+            JOIN FETCH b.showtime s
+            JOIN FETCH s.movie
+            ORDER BY b.created_at DESC
+            """)
+    List<Booking> findTop10RecentBookings();
+
+    @Query("SELECT SUM(b.total_price) FROM Booking b WHERE lower(b.status) = 'paid' AND b.created_at >= :start AND b.created_at <= :end")
+    BigDecimal sumRevenueInRange(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT COUNT(t) FROM Ticket t WHERE lower(t.booking.status) = 'paid' AND t.booking.created_at >= :start AND t.booking.created_at <= :end")
+    Long countTicketsInRange(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE lower(b.status) = 'paid'
+              AND b.created_at >= :start
+              AND b.created_at <= :end
+            """)
+    List<Booking> findPaidBookingsInRange(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional

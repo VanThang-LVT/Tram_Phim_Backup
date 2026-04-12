@@ -1,44 +1,66 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminHeader } from './AdminHeader';
+import { getStoredToken } from '../../auth/session';
 
-// ===== MOCK DATA ĐỂ TRÌNH DIỄN =====
-const kpiData = {
-  day: {
-    revenue: '45.200.000đ',
-    tickets: 856,
-    occupancy: '68%',
-    growth: '+12.5%',
-    chartData: [20, 35, 45, 60, 40, 85, 100, 75, 50, 30, 45, 60], // 12 mốc giờ
-    labels: ['8h', '9h', '10h', '11h', '12h', '13h', '14h', '15h', '16h', '17h', '18h', '19h']
-  },
-  week: {
-    revenue: '320.500.000đ',
-    tickets: 5430,
-    occupancy: '72%',
-    growth: '+8.2%',
-    chartData: [40, 35, 50, 60, 85, 100, 95], // 7 ngày
-    labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
-  },
-  month: {
-    revenue: '1.450.000.000đ',
-    tickets: 24500,
-    occupancy: '75%',
-    growth: '+15.4%',
-    chartData: [45, 55, 60, 65, 70, 60, 85, 90, 80, 75, 95, 100], // 4 tuần hoăc 12 tháng (mô phỏng)
-    labels: ['W1', 'W2', 'W3', 'W4', 'W1', 'W2', 'W3', 'W4', 'W1', 'W2', 'W3', 'W4']
-  }
-};
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
 
-const topMovies = [
-  { id: 1, title: 'Vương Triều Ánh Sáng', tickets: '12,500', revenue: '540M', percent: 85 },
-  { id: 2, title: 'Ký Ức Đêm Thu', tickets: '8,300', revenue: '320M', percent: 65 },
-  { id: 3, title: 'Giải Mã Tương Lai', tickets: '6,450', revenue: '280M', percent: 45 },
-  { id: 4, title: 'Kung Fu Panda 4', tickets: '5,100', revenue: '210M', percent: 30 }
-];
+interface ChartData {
+  label: string;
+  value: number;
+}
+
+interface TopMovie {
+  movieId: number;
+  title: string;
+  ticketsCount: number;
+  revenue: number;
+  revenuePercentage: number;
+  posterUrl: string;
+}
+
+interface RevenueReport {
+  totalRevenue: number;
+  totalTickets: number;
+  occupancyRate: number;
+  chartData: ChartData[];
+  topMovies: TopMovie[];
+}
 
 export function AdminRevenuePage() {
   const [timeFilter, setTimeFilter] = useState<'day' | 'week' | 'month'>('week');
-  const currentData = kpiData[timeFilter];
+  const [report, setReport] = useState<RevenueReport | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchReport = async () => {
+      setLoading(true);
+      try {
+        const token = getStoredToken();
+        const res = await fetch(`${baseUrl}/api/admin/revenue/report?period=${timeFilter}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setReport(data);
+        }
+      } catch (err) {
+        console.error("Lỗi tải báo cáo doanh thu:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReport();
+  }, [timeFilter]);
+
+  const formatMoney = (n: number) => {
+    return n.toLocaleString('vi-VN') + 'đ';
+  };
+
+  // Tính giá trị cao nhất để scale biểu đồ
+  const maxRevenue = Math.max(...(report?.chartData.map(d => d.value) || [1]), 1);
 
   return (
     <div className="bg-background text-on-surface min-h-screen font-body antialiased">
@@ -54,7 +76,7 @@ export function AdminRevenuePage() {
               <span className="text-primary font-medium">Báo cáo doanh thu</span>
             </nav>
             <h1 className="text-4xl font-extrabold text-on-surface tracking-tight leading-none font-headline">Báo cáo Doanh thu</h1>
-            <p className="text-on-surface-variant mt-2">Tổng hợp và thống kê chi tiết tình hình tài chính của hệ thống CineAura.</p>
+            <p className="text-on-surface-variant mt-2">Tổng hợp và thống kê chi tiết tình hình tài chính thực tế của CineAura.</p>
           </div>
           
           {/* Time Segment Control */}
@@ -82,34 +104,43 @@ export function AdminRevenuePage() {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)] border border-blue-50/50 relative overflow-hidden group">
+          <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)] border border-blue-50/50 relative overflow-hidden group min-h-[160px]">
             <div className="absolute -right-6 -top-6 w-24 h-24 bg-blue-100 rounded-full opacity-50 group-hover:scale-150 transition-transform duration-700 ease-out" />
             <div className="relative">
               <span className="text-sm font-bold text-on-surface-variant uppercase tracking-wider mb-2 block">Tổng Doanh Thu</span>
-              <h3 className="text-3xl font-black text-on-surface tracking-tight mb-2">{currentData.revenue}</h3>
+              <h3 className="text-3xl font-black text-on-surface tracking-tight mb-2">
+                {loading ? '...' : formatMoney(report?.totalRevenue || 0)}
+              </h3>
               <div className="flex items-center gap-1 text-green-600 font-bold text-sm bg-green-50 w-fit px-2 py-0.5 rounded-full">
-                <span className="material-symbols-outlined text-sm">trending_up</span>
-                <span>{currentData.growth}</span>
+                <span className="material-symbols-outlined text-sm">payments</span>
+                <span>Thực nhận</span>
               </div>
             </div>
           </div>
           
-          <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)] border border-purple-50/50 relative overflow-hidden group">
+          <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)] border border-purple-50/50 relative overflow-hidden group min-h-[160px]">
             <div className="absolute -right-6 -top-6 w-24 h-24 bg-purple-100 rounded-full opacity-50 group-hover:scale-150 transition-transform duration-700 ease-out" />
             <div className="relative">
               <span className="text-sm font-bold text-on-surface-variant uppercase tracking-wider mb-2 block">Vé đã bán</span>
-              <h3 className="text-3xl font-black text-purple-700 tracking-tight mb-2">{currentData.tickets.toLocaleString()}</h3>
+              <h3 className="text-3xl font-black text-purple-700 tracking-tight mb-2">
+                {loading ? '...' : (report?.totalTickets || 0).toLocaleString()}
+              </h3>
               <span className="text-sm text-on-surface-variant font-medium">Lượt khách hàng</span>
             </div>
           </div>
           
-          <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)] border border-orange-50/50 relative overflow-hidden group">
+          <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)] border border-orange-50/50 relative overflow-hidden group min-h-[160px]">
             <div className="absolute -right-6 -top-6 w-24 h-24 bg-orange-100 rounded-full opacity-50 group-hover:scale-150 transition-transform duration-700 ease-out" />
             <div className="relative">
               <span className="text-sm font-bold text-on-surface-variant uppercase tracking-wider mb-2 block">Tỷ lệ lấp đầy</span>
-              <h3 className="text-3xl font-black text-orange-600 tracking-tight mb-2">{currentData.occupancy}</h3>
+              <h3 className="text-3xl font-black text-orange-600 tracking-tight mb-2">
+                {loading ? '...' : (report?.occupancyRate || 0).toFixed(1)}%
+              </h3>
               <div className="w-full bg-surface-container h-2 rounded-full mt-2 overflow-hidden">
-                <div className="bg-orange-500 h-full rounded-full" style={{ width: currentData.occupancy }}></div>
+                <div 
+                  className="bg-orange-500 h-full rounded-full transition-all duration-500" 
+                  style={{ width: `${report?.occupancyRate || 0}%` }}
+                ></div>
               </div>
             </div>
           </div>
@@ -122,72 +153,86 @@ export function AdminRevenuePage() {
           <div className="lg:col-span-2 bg-surface-container-lowest rounded-3xl p-6 shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)]">
             <div className="flex justify-between items-center mb-8">
               <h3 className="text-xl font-bold font-headline text-on-surface">Biểu đồ Doanh thu</h3>
-              <button className="text-primary bg-primary/5 hover:bg-primary/10 px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors">
-                <span className="material-symbols-outlined text-sm">download</span>
-                Xuất báo cáo
-              </button>
+              <div className="text-xs text-on-surface-variant italic">Theo {timeFilter === 'day' ? 'Hôm nay' : timeFilter === 'week' ? '7 ngày qua' : '30 ngày qua'}</div>
             </div>
             
-            {/* CSS Bar Chart Simulation */}
-            <div className="h-64 flex items-end justify-between gap-2 px-2 border-b border-surface-container-highest pb-2 relative">
-              {/* Background guides */}
-              <div className="absolute w-full border-b border-dashed border-surface-container-highest bottom-[25%]" />
-              <div className="absolute w-full border-b border-dashed border-surface-container-highest bottom-[50%]" />
-              <div className="absolute w-full border-b border-dashed border-surface-container-highest bottom-[75%]" />
-              
-              {currentData.chartData.map((val, idx) => (
-                <div key={idx} className="w-full flex flex-col items-center gap-2 group relative z-10">
-                  {/* Tooltip on hover */}
-                  <div className="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity bg-inverse-surface text-inverse-on-surface text-xs font-bold px-3 py-1 rounded-lg pointer-events-none whitespace-nowrap">
-                    {val}% Target
+            {loading ? (
+              <div className="h-64 flex items-center justify-center">
+                 <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
+              </div>
+            ) : (
+              <div className="h-64 flex items-end justify-between gap-1 px-2 border-b border-surface-container-highest pb-2 relative overflow-x-auto hide-scrollbar">
+                {/* Background guides */}
+                <div className="absolute w-full border-b border-dashed border-surface-container-high/30 bottom-[25%]" />
+                <div className="absolute w-full border-b border-dashed border-surface-container-high/30 bottom-[50%]" />
+                <div className="absolute w-full border-b border-dashed border-surface-container-high/30 bottom-[75%]" />
+                
+                {report?.chartData.map((data, idx) => (
+                  <div key={idx} className="flex-1 min-w-[30px] flex flex-col items-center gap-2 group relative z-10">
+                    <div className="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded-lg pointer-events-none whitespace-nowrap">
+                      {data.value.toLocaleString()}đ
+                    </div>
+                    <div 
+                      className="w-full max-w-[40px] bg-gradient-to-t from-primary to-blue-300 rounded-t-xl hover:from-blue-600 hover:to-blue-400 transition-all duration-300 ease-out cursor-pointer" 
+                      style={{ height: `${(data.value / maxRevenue) * 90 + 5}%` }} 
+                    />
+                    <span className="text-[10px] font-medium text-on-surface-variant mt-1">{data.label}</span>
                   </div>
-                  <div 
-                    className="w-full max-w-[40px] bg-gradient-to-t from-primary to-blue-300 rounded-t-xl hover:from-blue-600 hover:to-blue-400 transition-all duration-300 ease-out cursor-pointer" 
-                    style={{ height: `${val}%`, minHeight: '10%' }}
-                  />
-                  <span className="text-xs font-medium text-on-surface-variant mt-1">{currentData.labels[idx]}</span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Top Movies List */}
           <div className="bg-surface-container-lowest rounded-3xl p-6 shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)]">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold font-headline text-on-surface">Phim HOT {timeFilter === 'day' ? 'Hôm nay' : timeFilter === 'week' ? 'Tuần này' : 'Tháng này'}</h3>
+              <h3 className="text-xl font-bold font-headline text-on-surface italic">Phim HẤP DẪN NHẤT</h3>
             </div>
-            <div className="space-y-6">
-              {topMovies.map((movie, idx) => (
-                <div key={movie.id} className="">
-                  <div className="flex justify-between items-center mb-2">
-                    <div className="flex gap-3 items-center">
-                      <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-xs font-black">
-                        {idx + 1}
+            
+            {loading ? (
+               <div className="py-20 flex justify-center">
+                  <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
+               </div>
+            ) : (
+              <div className="space-y-6">
+                {(report?.topMovies || []).map((movie, idx) => (
+                  <div key={movie.movieId} className="group">
+                    <div className="flex justify-between items-center mb-2">
+                      <div className="flex gap-3 items-center">
+                        <div className={`w-6 h-6 rounded flex items-center justify-center text-xs font-black ${idx === 0 ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'}`}>
+                          {idx + 1}
+                        </div>
+                        <span className="font-bold text-sm text-on-surface line-clamp-1 group-hover:text-primary transition-colors">{movie.title}</span>
                       </div>
-                      <span className="font-bold text-sm text-on-surface line-clamp-1">{movie.title}</span>
+                      <div className="text-right">
+                        <span className="text-[11px] font-black text-on-surface-variant block leading-none">{movie.ticketsCount} vé</span>
+                      </div>
                     </div>
-                    <span className="text-xs font-black text-on-surface-variant font-mono">{movie.revenue}</span>
+                    <div className="flex items-center gap-3">
+                       <div className="flex-1 bg-surface-container h-2 rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full rounded-full transition-all duration-700 ${idx === 0 ? 'bg-gradient-to-r from-amber-400 to-orange-500' : 'bg-gradient-to-r from-blue-500 to-primary'}`}
+                          style={{ width: `${movie.revenuePercentage}%` }} 
+                        />
+                      </div>
+                      <span className="text-[10px] font-bold text-on-surface-variant w-12 text-right">{movie.revenuePercentage}%</span>
+                    </div>
                   </div>
-                  <div className="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-gradient-to-r from-blue-500 to-primary h-full rounded-full" 
-                      style={{ width: `${movie.percent}%` }} 
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button className="w-full mt-6 py-3 border-2 border-surface-container hover:border-primary/30 text-on-surface-variant hover:text-primary font-bold rounded-xl text-sm transition-all focus:ring-4 focus:ring-primary/10">
-              Xem tất cả phim
-            </button>
+                ))}
+                {(!report?.topMovies || report.topMovies.length === 0) && (
+                   <div className="py-12 text-center text-on-surface-variant text-sm">
+                      Chưa có dữ liệu phim.
+                   </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </main>
       
-      {/* Footer Area reused */}
-      <footer className="w-full py-12 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 mt-12">
+      <footer className="w-full py-12 border-t border-slate-200 dark:border-slate-800 bg-white mt-12">
         <div className="text-center text-xs text-slate-400">
-          © 2024 CineAura Bright Admin Panel.
+          © 2026 CineAura Bright Admin Reporting System.
         </div>
       </footer>
     </div>

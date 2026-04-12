@@ -27,12 +27,15 @@ public class SePayWebhookService {
 
     private final BookingRepository bookingRepository;
     private final SepayWebhookProperties sepayWebhookProperties;
+    private final EmailService emailService;
 
     public SePayWebhookService(
             BookingRepository bookingRepository,
-            SepayWebhookProperties sepayWebhookProperties) {
+            SepayWebhookProperties sepayWebhookProperties,
+            EmailService emailService) {
         this.bookingRepository = bookingRepository;
         this.sepayWebhookProperties = sepayWebhookProperties;
+        this.emailService = emailService;
     }
 
     public boolean verifyApiKey(HttpServletRequest request) {
@@ -118,6 +121,14 @@ public class SePayWebhookService {
         }
         bookingRepository.save(booking);
         log.info("SePay webhook: booking {} đã chuyển sang Paid (sepay id={})", bookingId, payload.getId());
+
+        // Gửi email thông báo vé cho khách
+        try {
+            emailService.sendTicketEmail(booking);
+        } catch (Exception e) {
+            log.error("SePay webhook: Lỗi khi kích hoạt gửi mail: {}", e.getMessage());
+        }
+
         return true;
     }
 

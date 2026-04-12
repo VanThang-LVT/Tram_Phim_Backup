@@ -84,11 +84,19 @@ public class ShowtimeService {
                 ticketRepository.findActiveBookedSeatIdsByShowtimeId(showtimeId, pendingValidAfter));
 
         return seats.stream()
-                .map(seat -> new ShowtimeSeatResponse(
-                        seat.getSeat_id(),
-                        roomId,
-                        seat.getSeat_number(),
-                        bookedSeatIds.contains(seat.getSeat_id()) ? "BOOKED" : "AVAILABLE"))
+                .map(seat -> {
+                    String status = "AVAILABLE";
+                    if (bookedSeatIds.contains(seat.getSeat_id())) {
+                        status = "BOOKED";
+                    } else if (Boolean.FALSE.equals(seat.getIsActive())) {
+                        status = "DISABLED";
+                    }
+                    return new ShowtimeSeatResponse(
+                            seat.getSeat_id(),
+                            roomId,
+                            seat.getSeat_number(),
+                            status);
+                })
                 .toList();
     }
 

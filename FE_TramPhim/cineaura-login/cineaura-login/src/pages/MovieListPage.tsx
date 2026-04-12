@@ -112,6 +112,12 @@ export function MovieListPage() {
               >
                 Trang chủ
               </Link>
+              <Link
+                className="text-slate-600 font-headline font-semibold hover:text-blue-500 transition-colors duration-200"
+                to="/lich-chieu"
+              >
+                Lịch chiếu
+              </Link>
               <span className="text-blue-600 font-bold border-b-2 border-blue-600 font-headline">
                 Phim
               </span>
@@ -376,7 +382,7 @@ function MovieCard({ movie }: { movie: Movie }) {
         <h3 className="text-xl font-bold font-headline mb-1 group-hover:text-primary transition-colors line-clamp-2">
           {movie.title}
         </h3>
-        <div className="flex flex-wrap items-center text-on-surface-variant text-sm gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center text-on-surface-variant text-sm gap-x-4 gap-y-2 mt-2">
           <span className="flex items-center gap-1">
             <span className="material-symbols-outlined text-[18px]">schedule</span>
             {durationLabel}
@@ -385,6 +391,12 @@ function MovieCard({ movie }: { movie: Movie }) {
             <span className="material-symbols-outlined text-[18px] shrink-0">theaters</span>
             <span className="line-clamp-1">{genreLabel}</span>
           </span>
+          {movie.releaseDate && (
+            <span className="flex items-center gap-1 text-primary font-medium">
+              <span className="material-symbols-outlined text-[18px]">calendar_today</span>
+              {movie.releaseDate.split('-').reverse().join('/')}
+            </span>
+          )}
         </div>
       </div>
     </Link>

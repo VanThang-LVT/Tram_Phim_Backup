@@ -98,6 +98,38 @@ export async function fetchMovies(): Promise<Movie[]> {
   return data.map((item) => normalizeMovie(item as Record<string, unknown>));
 }
 
+export async function fetchNowShowingMovies(): Promise<Movie[]> {
+  const res = await fetch(`${apiBase}/api/movies/now-showing`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Không tải được phim đang chiếu');
+  const data: unknown = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => normalizeMovie(item as Record<string, unknown>));
+}
+
+export async function fetchComingSoonMovies(): Promise<Movie[]> {
+  const res = await fetch(`${apiBase}/api/movies/coming-soon`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Không tải được phim sắp chiếu');
+  const data: unknown = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => normalizeMovie(item as Record<string, unknown>));
+}
+
+export async function fetchTopBookedMovies(): Promise<Movie[]> {
+  const res = await fetch(`${apiBase}/api/movies/top-booked`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Không tải được phim phổ biến');
+  const data: unknown = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => normalizeMovie(item as Record<string, unknown>));
+}
+
+export async function fetchMoviesWithShowtimes(): Promise<Movie[]> {
+  const res = await fetch(`${apiBase}/api/movies/with-showtimes`, { headers: authHeaders() });
+  if (!res.ok) throw new Error('Không tải được phim có suất chiếu');
+  const data: unknown = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => normalizeMovie(item as Record<string, unknown>));
+}
+
 export async function fetchMovieById(id: number): Promise<Movie> {
   const res = await fetch(`${apiBase}/api/movies/${id}`, { headers: authHeaders() });
   if (res.status === 401 || res.status === 403) {
@@ -134,7 +166,7 @@ export async function fetchGenres(): Promise<Genre[]> {
   });
 }
 export async function createMovie(data: MovieRequest): Promise<Movie> {
-  const res = await fetch(`${apiBase}/api/admin/movies`, {
+  const res = await fetch(`${apiBase}/api/movies`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -156,7 +188,7 @@ export async function createMovie(data: MovieRequest): Promise<Movie> {
   return normalizeMovie(result.movie);
 }
 export async function updateMovie(id: number, data: MovieRequest): Promise<Movie> {
-  const res = await fetch(`${apiBase}/api/admin/movies/${id}`, {
+  const res = await fetch(`${apiBase}/api/movies/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -178,7 +210,7 @@ export async function updateMovie(id: number, data: MovieRequest): Promise<Movie
   return normalizeMovie(result.movie);
 }
 export async function deleteMovie(id: number): Promise<void> {
-  const res = await fetch(`${apiBase}/api/admin/movies/${id}`, {
+  const res = await fetch(`${apiBase}/api/movies/${id}`, {
     method: "DELETE",
     headers: authHeaders(),
   });

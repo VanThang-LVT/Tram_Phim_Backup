@@ -314,7 +314,7 @@ export function SeatSelectionPage() {
                 <div className="w-5 h-5 rounded-md bg-surface-dim/50 flex items-center justify-center text-outline-variant">
                   <span className="material-symbols-outlined text-[12px]">close</span>
                 </div>
-                <span className="text-xs font-medium text-on-surface-variant">Đã đặt</span>
+                <span className="text-xs font-medium text-on-surface-variant">Đã đặt / Bảo trì</span>
               </div>
             </div>
           </>

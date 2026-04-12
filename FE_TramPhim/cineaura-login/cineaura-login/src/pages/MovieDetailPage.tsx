@@ -158,6 +158,12 @@ export function MovieDetailPage() {
                 Trang chủ
               </Link>
               <Link
+                className="text-slate-600 font-medium font-headline hover:text-blue-500 transition-colors"
+                to="/lich-chieu"
+              >
+                Lịch chiếu
+              </Link>
+              <Link
                 className="text-blue-600 font-bold border-b-2 border-blue-600 font-headline"
                 to="/phim"
               >

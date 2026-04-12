@@ -102,6 +102,16 @@ public class BookingServiceImpl implements BookingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, SEAT_NOT_IN_ROOM_MESSAGE);
         }
 
+        // KIỂM TRA GHẾ BẢO TRÌ
+        List<Seat> inactiveSeats = seats.stream()
+                .filter(seat -> Boolean.FALSE.equals(seat.getIsActive()))
+                .toList();
+        if (!inactiveSeats.isEmpty()) {
+            List<String> seatNumbers = inactiveSeats.stream().map(Seat::getSeat_number).toList();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
+                "Ghế " + String.join(", ", seatNumbers) + " đang được bảo trì, vui lòng chọn ghế khác.");
+        }
+
         List<Integer> bookedSeatIds = ticketRepository.findActiveBookedSeatIdsByShowtimeIdAndSeatIds(
                 showtime.getShowtime_id(),
                 normalizedSeatIds,

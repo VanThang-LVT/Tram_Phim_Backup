@@ -31,4 +31,7 @@ public class Seat {
 
     @Column(nullable = false, length = 10)
     private String seat_number;
+
+    @Column(nullable = false)
+    private Boolean isActive = true;
 }

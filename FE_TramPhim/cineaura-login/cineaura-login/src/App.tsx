@@ -3,6 +3,7 @@ import { LoginPage } from "./login/LoginPage";
 import { HomePage } from "./pages/HomePage";
 import { MovieDetailPage } from "./pages/MovieDetailPage";
 import { MovieListPage } from "./pages/MovieListPage";
+import { ShowtimePage } from "./pages/ShowtimePage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { PaymentPage } from "./pages/PaymentPage";
@@ -22,6 +23,7 @@ export default function App() {
         {/* USER ROUTES */}
         <Route path="/" element={<HomePage />} />
         <Route path="/phim" element={<MovieListPage />} />
+        <Route path="/lich-chieu" element={<ShowtimePage />} />
         <Route path="/phim/:movieId" element={<MovieDetailPage />} />
         <Route path="/dat-ve/:showtimeId" element={<SeatSelectionPage />} />
         <Route path="/thanh-toan" element={<PaymentPage />} />

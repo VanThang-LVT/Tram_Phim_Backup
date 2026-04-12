@@ -18,4 +18,12 @@ public class SeatService {
     public List<Seat> getAllSeats() {
         return seatRepository.findAll();
     }
+
+    // Đảo ngược trạng thái isActive của ghế
+    public Seat toggleSeatStatus(Integer seatId) {
+        Seat seat = seatRepository.findById(seatId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy ghế có ID: " + seatId));
+        seat.setIsActive(!seat.getIsActive());
+        return seatRepository.save(seat);
+    }
 }

@@ -19,11 +19,11 @@ interface Movie {
   release_date?: string;
   poster_url?: string;
   status?: string;
-  director?: string;
+  hasActiveShowtimes?: boolean;
 }
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
-const API_URL = `${baseUrl}/api/admin/movies`;
+const API_URL = `${baseUrl}/api/movies`;
 
 const authHeaders = () => {
   const token = getStoredToken();
@@ -104,10 +104,12 @@ export function AdminMoviesPage() {
         headers: authHeaders()
       });
       if (res.ok) {
-        showToast("Đã xóa phim thành công!", "success");
+        const data = await res.json();
+        showToast(data.message || "Đã lưu trữ phim thành công!", "success");
         setMovies(movies.filter(movie => movie.movie_id !== movieToDelete));
       } else {
-        showToast("Xóa thất bại! Phim đang có dữ liệu liên kết.", "error");
+        const errorData = await res.json();
+        showToast(errorData.error || "Xóa thất bại!", "error");
       }
     } catch (error) { 
       showToast("Lỗi kết nối máy chủ!", "error");
@@ -164,23 +166,52 @@ export function AdminMoviesPage() {
   }, [movies]);
 
   const filteredMovies = useMemo(() => {
-    return movies.filter(movie => {
+    const list = movies.filter(movie => {
       const matchSearch = movie.title.toLowerCase().includes(searchTerm.toLowerCase()) || String(movie.movie_id).includes(searchTerm);
       const matchGenre = selectedGenre !== 'Thể loại: Tất cả' ? movie.genres?.some(g => g.genre_name === selectedGenre) : true;
       return matchSearch && matchGenre;
+    });
+
+    // SẮP XẾP ƯU TIÊN: Đưa phim có suất chiếu lên đầu
+    return [...list].sort((a, b) => {
+      if (a.hasActiveShowtimes && !b.hasActiveShowtimes) return -1;
+      if (!a.hasActiveShowtimes && b.hasActiveShowtimes) return 1;
+      return 0; // Giữ nguyên thứ tự nếu cùng trạng thái
     });
   }, [movies, searchTerm, selectedGenre]);
 
   const totalPages = Math.ceil(filteredMovies.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentMovies = filteredMovies.slice(startIndex, startIndex + itemsPerPage);
-  const activeMoviesCount = movies.filter(m => m.status === 'Đã phát hành').length;
+  const activeMoviesCount = movies.filter(m => !!m.hasActiveShowtimes).length;
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'Đang cập nhật';
     const parts = dateString.split('-');
     if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
     return dateString;
+  };
+
+  const getMovieStatus = (movie: Movie) => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    
+    // 1. Ưu tiên cao nhất: Có suất chiếu hoạt động -> Đang chiếu
+    if (movie.hasActiveShowtimes) {
+      return { label: 'Đang chiếu', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' };
+    }
+
+    // 2. Nếu ngày khởi chiếu ở tương lai -> Luôn là Sắp chiếu
+    if (movie.release_date && movie.release_date > todayStr) {
+      return { label: 'Sắp chiếu', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' };
+    }
+
+    // 3. Nếu đã đến ngày khởi chiếu (hoặc qua rồi) mà vẫn không có suất -> Chờ suất chiếu
+    if (movie.status === 'Đã phát hành' || (movie.release_date && movie.release_date <= todayStr)) {
+      return { label: 'Chờ suất chiếu', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20' };
+    }
+
+    // 4. Mặc định
+    return { label: 'Sắp chiếu', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' };
   };
 
   return (
@@ -271,7 +302,7 @@ export function AdminMoviesPage() {
               <thead>
                 <tr className="bg-surface-container-low/50">
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Poster & Tên Phim</th>
-                  <th className="px-6 py-5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Đạo Diễn</th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Trạng Thái</th>
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Thể Loại</th>
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Ngày Khởi Chiếu</th>
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-wider text-on-surface-variant text-right">Thao Tác</th>
@@ -285,10 +316,10 @@ export function AdminMoviesPage() {
                 ) : (
                   currentMovies.map((movie) => (
                     <tr key={movie.movie_id} className="hover:bg-surface-container-low/30 transition-colors group">
-                      <td className="px-6 py-5">
+                      <td className="px-6 py-4">
                         <div className="flex items-center gap-4">
                           <div className="w-16 h-24 rounded-xl overflow-hidden bg-slate-200 flex-shrink-0 relative">
-                            {movie.status === 'Sắp ra mắt' && (
+                            {getMovieStatus(movie).label === 'Sắp chiếu' && (
                               <div className="absolute top-0 left-0 right-0 bg-yellow-400 text-yellow-900 text-[8px] font-black uppercase text-center py-0.5">Sắp chiếu</div>
                             )}
                             <img alt={`Poster ${movie.title}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" src={movie.poster_url || "https://via.placeholder.com/64x96"} />
@@ -304,7 +335,9 @@ export function AdminMoviesPage() {
                         </div>
                       </td>
                       <td className="px-6 py-5">
-                        <span className="text-sm font-medium text-on-surface-variant">{movie.director || 'Chưa cập nhật'}</span>
+                        <span className={`px-3 py-1 text-[10px] font-black rounded-full border uppercase tracking-widest ${getMovieStatus(movie).color}`}>
+                          {getMovieStatus(movie).label}
+                        </span>
                       </td>
                       <td className="px-6 py-5">
                         <div className="flex flex-wrap gap-2">

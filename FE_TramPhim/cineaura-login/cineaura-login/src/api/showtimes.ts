@@ -45,6 +45,7 @@ export type ShowtimeResponse = {
   id: number;
   movieId: number;
   movieTitle: string;
+  posterUrl: string | null;
   showDate: string;
   startTime: string;
   cinemaName: string;
@@ -88,10 +89,16 @@ function normalizeShowtime(raw: Record<string, unknown>): ShowtimeResponse {
   const basePrice =
     priceRaw != null && !Number.isNaN(Number(priceRaw)) ? Number(priceRaw) : null;
 
+  const posterUrl =
+    pickStr(raw, 'posterUrl', 'poster_url') ??
+    pickStr(nestedMovie ?? {}, 'poster_url', 'posterUrl') ??
+    null;
+
   return {
     id,
     movieId,
     movieTitle,
+    posterUrl,
     showDate,
     startTime,
     cinemaName,
@@ -99,6 +106,18 @@ function normalizeShowtime(raw: Record<string, unknown>): ShowtimeResponse {
     formatLabel,
     basePrice,
   };
+}
+
+export async function fetchShowtimes(): Promise<ShowtimeResponse[]> {
+  const res = await fetch(`${apiBase}/api/showtimes`, { headers: authHeaders() });
+  if (res.status === 401 || res.status === 403) throw new Error('UNAUTHORIZED');
+  if (!res.ok) {
+    const msg = await parseErrorMessage(res, 'Không tải được danh sách suất chiếu');
+    throw new Error(msg);
+  }
+  const data: unknown = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => normalizeShowtime(item as Record<string, unknown>));
 }
 
 export async function fetchShowtimesByMovieId(movieId: number): Promise<ShowtimeResponse[]> {

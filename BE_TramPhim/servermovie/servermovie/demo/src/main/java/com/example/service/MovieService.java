@@ -29,7 +29,8 @@ public class MovieService {
     // CÁC HÀM DÀNH CHO KHÁCH HÀNG (GIỮ NGUYÊN)
     // ==========================================
     public List<Movie> getAllMovies() {
-        return movieRepository.findAll();
+        LocalDate now = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return movieRepository.findActiveMoviesForAdmin(now);
     }
 
     public Optional<Movie> getMovieById(Integer id) {
@@ -41,7 +42,8 @@ public class MovieService {
         if (normalizedTitle != null && normalizedTitle.isEmpty()) {
             normalizedTitle = null;
         }
-        return movieRepository.searchMovies(normalizedTitle, genreId);
+        LocalDate now = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return movieRepository.searchMovies(normalizedTitle, genreId, now);
     }
 
     public List<Movie> getNowShowingMovies() {
@@ -59,6 +61,11 @@ public class MovieService {
         return movieRepository.findTop5BookedMovies(currentDate);
     }
 
+    public List<Movie> getMoviesWithShowtimes() {
+        LocalDate now = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return movieRepository.findMoviesWithActiveShowtimes(now);
+    }
+
     // ==========================================
     // CÁC HÀM MỚI DÀNH CHO ADMIN
     // ==========================================
@@ -72,6 +79,7 @@ public class MovieService {
         movie.setDuration(request.duration);
         movie.setPoster_url(request.poster_url);
         movie.setRelease_date(request.release_date);
+        movie.setStatus(request.status);
 
         // Map thể loại: Tìm các thể loại trong DB dựa vào danh sách ID gửi lên
         if (request.genre_ids != null && !request.genre_ids.isEmpty()) {
@@ -93,6 +101,7 @@ public class MovieService {
         movie.setDuration(request.duration);
         movie.setPoster_url(request.poster_url);
         movie.setRelease_date(request.release_date);
+        movie.setStatus(request.status);
 
         // Cập nhật lại danh sách thể loại
         if (request.genre_ids != null) {
@@ -103,12 +112,13 @@ public class MovieService {
         return movieRepository.save(movie);
     }
 
-    // 3. Xóa Phim
     @Transactional
     public void deleteMovie(Integer id) {
-        if (!movieRepository.existsById(id)) {
-            throw new RuntimeException("Không tìm thấy phim để xóa!");
-        }
-        movieRepository.deleteById(id);
+        Movie movie = movieRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phim để xóa!"));
+        
+        // Soft Delete: Chỉ đánh dấu là đã xóa
+        movie.setIsDeleted(true);
+        movieRepository.save(movie);
     }
 }

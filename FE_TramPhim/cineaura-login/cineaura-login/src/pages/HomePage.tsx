@@ -1,71 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LoginResponse } from '../api/auth';
-import { fetchMovies, type Movie } from '../api/movies';
+import { 
+  fetchNowShowingMovies, 
+  fetchComingSoonMovies, 
+  fetchTopBookedMovies,
+  fetchMoviesWithShowtimes,
+  type Movie 
+} from '../api/movies';
 import { clearSession, getStoredSession } from '../auth/session';
 
 const POSTER_FALLBACK =
   'https://placehold.co/480x720/eef1f4/595c5e?text=Tram+Phim&font=source-sans-pro';
 
-const FALLBACK_SPOTLIGHT: Movie[] = [
-  {
-    id: 1,
-    title: 'Avengers',
-    description: 'Marvel movie',
-    duration: 120,
-    posterUrl: 'https://image.tmdb.org/t/p/w500/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg',
-    releaseDate: '2024-01-01',
-    genres: [
-      { id: 1, name: 'Phiêu lưu' },
-      { id: 2, name: 'Hành động' },
-    ],
-  },
-  {
-    id: 2,
-    title: 'Titanic',
-    description: 'Love story',
-    duration: 150,
-    posterUrl: 'https://image.tmdb.org/t/p/w500/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg',
-    releaseDate: '2023-05-10',
-    genres: [
-      { id: 3, name: 'Tình cảm' },
-      { id: 4, name: 'Chính kịch' },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Conjuring',
-    description: 'Horror movie',
-    duration: 110,
-    posterUrl: 'https://image.tmdb.org/t/p/w500/wVYREutTvI2tmxr6ujrHT704wGF.jpg',
-    releaseDate: '2022-10-01',
-    genres: [{ id: 5, name: 'Kinh dị' }],
-  },
-  {
-    id: 4,
-    title: 'The Matrix',
-    description: 'Cyberpunk classic',
-    duration: 136,
-    posterUrl: 'https://image.tmdb.org/t/p/w500/aOiQ24fB0onErVJ4zi6ypKr4Eh2.jpg',
-    releaseDate: '2023-10-01',
-    genres: [
-      { id: 6, name: 'Khoa học viễn tưởng' },
-      { id: 7, name: 'Hành động' },
-    ],
-  },
-  {
-    id: 5,
-    title: 'Interstellar',
-    description: 'Space adventure',
-    duration: 169,
-    posterUrl: 'https://image.tmdb.org/t/p/w500/rAiYTfKGqDCRIIqoNMqCFx9ZuaQ.jpg',
-    releaseDate: '2022-11-07',
-    genres: [
-      { id: 8, name: 'Phiêu lưu' },
-      { id: 9, name: 'Khoa học viễn tưởng' },
-    ],
-  },
-];
+const DEFAULT_BANNER = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=2070&auto=format&fit=crop';
 
 function parseDateOnly(value: string | null | undefined): Date | null {
   if (!value) return null;
@@ -73,23 +21,8 @@ function parseDateOnly(value: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function isUpcomingMovie(m: Movie, today: Date): boolean {
-  const d = parseDateOnly(m.releaseDate);
-  return d != null && d.getTime() > today.getTime();
-}
-
-function sortByReleaseDateDesc(a: Movie, b: Movie): number {
-  const da = parseDateOnly(a.releaseDate)?.getTime() ?? 0;
-  const db = parseDateOnly(b.releaseDate)?.getTime() ?? 0;
-  return db - da;
-}
-
 function genreLine(m: Movie): string {
   if (m.genres?.length) return m.genres.map((g) => g.name).join(' · ');
-  const t = m.title.toLowerCase();
-  if (t.includes('avenger')) return 'Phiêu lưu · Hành động';
-  if (t.includes('titanic')) return 'Tình cảm · Chính kịch';
-  if (t.includes('conjur')) return 'Kinh dị';
   return 'Phim hay';
 }
 
@@ -99,28 +32,27 @@ function pickPoster(m: Movie): string {
   return POSTER_FALLBACK;
 }
 
-const HERO_BANNER_IMAGES = [
-  'https://thuonghieuvaphapluat.vn/Images/hoangduc/2023/02/13/01.jpg',
-  'https://cellphones.com.vn/sforum/wp-content/uploads/2022/03/1-43.jpg',
-  'https://genk.mediacdn.vn/thumb_w/640/2019/12/9/anh-1-15759025807712116411603.jpg',
-] as const;
-
 export function HomePage() {
   const [user, setUser] = useState<LoginResponse | null>(() => getStoredSession());
-  const [spotlight, setSpotlight] = useState<Movie[]>(FALLBACK_SPOTLIGHT);
+  const [heroMovies, setHeroMovies] = useState<Movie[]>([]);
+  const [spotlight, setSpotlight] = useState<Movie[]>([]);
   const [comingSoon, setComingSoon] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState(true);
   const [movieError, setMovieError] = useState<string | null>(null);
+  
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const heroSlideDirRef = useRef(1);
   const comingSoonListRef = useRef<HTMLDivElement | null>(null);
 
+  // Auto-slide effect
   useEffect(() => {
+    if (heroMovies.length <= 1) return;
     const ms = 5000;
     const id = window.setInterval(() => {
       setHeroSlideIndex((i) => {
         const d = heroSlideDirRef.current;
-        const next = i + d;
-        if (next >= HERO_BANNER_IMAGES.length) {
+        let next = i + d;
+        if (next >= heroMovies.length) {
           heroSlideDirRef.current = -1;
           return i - 1;
         }
@@ -132,7 +64,7 @@ export function HomePage() {
       });
     }, ms);
     return () => window.clearInterval(id);
-  }, []);
+  }, [heroMovies.length]);
 
   useEffect(() => {
     function sync() {
@@ -149,33 +81,43 @@ export function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    const loadHomeData = async () => {
+      setLoading(true);
       try {
-        const list = await fetchMovies();
+        const [nowShowing, upcoming, top, withShowtimes] = await Promise.all([
+          fetchNowShowingMovies(),
+          fetchComingSoonMovies(),
+          fetchTopBookedMovies(),
+          fetchMoviesWithShowtimes()
+        ]);
+
         if (cancelled) return;
-        const sorted = [...list].sort(sortByReleaseDateDesc);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const upcoming = sorted.filter((m) => isUpcomingMovie(m, today));
-        const nowShowing = sorted.filter((m) => !isUpcomingMovie(m, today));
-        if (nowShowing.length >= 5) {
-          setSpotlight(nowShowing.slice(0, 5));
-        } else if (nowShowing.length > 0) {
-          const seen = new Set(nowShowing.map((m) => m.id));
-          const pad = FALLBACK_SPOTLIGHT.filter((m) => !seen.has(m.id));
-          setSpotlight([...nowShowing, ...pad].slice(0, 5));
+
+        setSpotlight(nowShowing.slice(0, 5));
+        setComingSoon(upcoming.slice(0, 10));
+        
+        // Banner: Thứ tự ưu tiên
+        // 1. Phim có suất chiếu thực tế
+        // 2. Phim có lượt đặt vé cao (Top Booked)
+        // 3. Phim đang chiếu (Now Showing)
+        // 4. Phim sắp chiếu (Upcoming) - Để tránh hiện banner trống hoặc phim giả
+        if (withShowtimes.length > 0) {
+          setHeroMovies(withShowtimes.slice(0, 5));
         } else {
-          setSpotlight(FALLBACK_SPOTLIGHT.slice(0, 5));
+          const banners = top.length > 0 ? top : (nowShowing.length > 0 ? nowShowing : upcoming);
+          setHeroMovies(banners.slice(0, 5));
         }
-        setComingSoon(upcoming.slice(0, 8));
+        
         setMovieError(null);
       } catch (e) {
         if (cancelled) return;
-        setSpotlight(FALLBACK_SPOTLIGHT);
-        setComingSoon([]);
-        setMovieError(e instanceof Error ? e.message : 'Không tải được danh sách phim');
+        setMovieError(e instanceof Error ? e.message : 'Không tải được dữ liệu từ hệ thống');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    })();
+    };
+
+    loadHomeData();
     return () => {
       cancelled = true;
     };
@@ -215,7 +157,13 @@ export function HomePage() {
                 Trang chủ
               </Link>
               <Link
-                className="text-slate-600 font-medium font-headline tracking-tight hover:text-blue-500 transition-colors duration-200"
+                className="text-slate-600 font-medium font-headline hover:text-blue-500 transition-colors"
+                to="/lich-chieu"
+              >
+                Lịch chiếu
+              </Link>
+              <Link
+                className="text-slate-600 font-medium font-headline hover:text-blue-500 transition-colors"
                 to="/phim"
               >
                 Phim
@@ -279,21 +227,29 @@ export function HomePage() {
         <section className="relative px-4 sm:px-8 py-8 sm:py-12 max-w-7xl mx-auto">
           <div className="relative w-full rounded-[2rem] sm:rounded-[2.5rem] overflow-hidden bg-black isolate shadow-lg shadow-black/15 ring-1 ring-white/5">
             <div className="relative w-full h-[300px] sm:h-[350px] md:h-[450px] lg:h-[500px]">
-              {HERO_BANNER_IMAGES.map((src, idx) => (
+              {heroMovies.length > 0 ? (
+                heroMovies.map((movie, idx) => (
+                  <img
+                    key={movie.id}
+                    alt={movie.title}
+                    className={`absolute inset-0 m-auto h-full w-full object-cover object-center transition-opacity duration-500 ease-out ${
+                      idx === heroSlideIndex ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+                    }`}
+                    src={pickPoster(movie)}
+                    referrerPolicy="no-referrer"
+                    decoding="async"
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    sizes="(min-width: 1280px) 1152px, (min-width: 768px) 92vw, 100vw"
+                  />
+                ))
+              ) : (
                 <img
-                  key={src}
-                  alt=""
-                  className={`absolute inset-0 m-auto h-full w-full object-cover object-center transition-opacity duration-500 ease-out ${
-  idx === heroSlideIndex ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
-}`}
-                  src={src}
-                  referrerPolicy="no-referrer"
-                  decoding="async"
-                  fetchPriority={idx === 0 ? 'high' : 'low'}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  sizes="(min-width: 1280px) 1152px, (min-width: 768px) 92vw, 100vw"
+                  alt="Welcome"
+                  className="absolute inset-0 m-auto h-full w-full object-cover object-center"
+                  src={DEFAULT_BANNER}
                 />
-              ))}
+              )}
             </div>
             <div
               className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[46%] max-h-[280px] bg-gradient-to-t from-black/70 from-15% via-black/25 via-50% to-transparent"
@@ -305,16 +261,16 @@ export function HomePage() {
                   <span className="inline-block px-2.5 py-0.5 bg-white/70 text-slate-900 rounded text-[10px] font-semibold tracking-wide uppercase">
                     Đặt vé online
                   </span>
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white/60 font-headline tracking-tight leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
-                    Suất đang mở — đặt trên điện thoại
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white font-headline tracking-tight leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+                    {heroMovies[heroSlideIndex]?.title || 'Chào mừng đến với Trạm Phim'}
                   </h1>
-                  <p className="text-sm sm:text-base text-white/45 max-w-md font-normal leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-                    Chọn phim, giờ chiếu và ghế; thanh toán xong nhận mã vé qua email.
+                  <p className="text-sm sm:text-base text-white/80 max-w-md font-normal leading-snug drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] line-clamp-2">
+                    {heroMovies[heroSlideIndex]?.description || 'Khám phá thế giới điện ảnh đỉnh cao với hàng loạt siêu phẩm mới nhất.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    {HERO_BANNER_IMAGES.map((_, idx) => (
+                    {heroMovies.map((_, idx) => (
                       <button
-                        key={HERO_BANNER_IMAGES[idx]}
+                        key={idx}
                         type="button"
                         aria-label={`Banner ${idx + 1}`}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -327,14 +283,14 @@ export function HomePage() {
                 </div>
                 <div className="flex shrink-0 flex-row items-center justify-end gap-2.5 self-end">
                   <Link
-                    to="/phim"
+                    to="/lich-chieu"
                     className="inline-flex justify-center px-6 py-3 rounded-full font-bold text-base transition-colors flex items-center gap-2 whitespace-nowrap border border-white/40 bg-black/35 text-white hover:bg-black/50"
                   >
                     <span className="material-symbols-outlined text-xl">calendar_month</span>
                     Lịch chiếu
                   </Link>
                   <Link
-                    to="/phim"
+                    to={heroMovies[heroSlideIndex] ? `/phim/${heroMovies[heroSlideIndex].id}` : "/phim"}
                     className="inline-flex justify-center px-6 py-3 bg-white text-slate-900 rounded-full font-bold text-base hover:bg-white/90 transition-colors flex items-center gap-2 whitespace-nowrap shadow-md shadow-black/20"
                   >
                     <span
@@ -343,7 +299,7 @@ export function HomePage() {
                     >
                       confirmation_number
                     </span>
-                    Đặt vé ngay
+                    {heroMovies[heroSlideIndex] ? 'Đặt vé ngay' : 'Xem danh sách'}
                   </Link>
                 </div>
               </div>
@@ -351,45 +307,22 @@ export function HomePage() {
           </div>
         </section>
 
+        {/* Genre Tags (Quick Filter - UI only for now) */}
         <section className="px-8 py-4 max-w-7xl mx-auto flex gap-4 overflow-x-auto hide-scrollbar">
-          <button
-            type="button"
-            className="px-6 py-2 bg-primary text-white rounded-full font-bold whitespace-nowrap"
-          >
-            Tất cả
-          </button>
-          <button
-            type="button"
-            className="px-6 py-2 bg-surface-container-lowest text-on-surface rounded-full font-semibold whitespace-nowrap hover:bg-surface-container transition-colors"
-          >
-            Hành động
-          </button>
-          <button
-            type="button"
-            className="px-6 py-2 bg-surface-container-lowest text-on-surface rounded-full font-semibold whitespace-nowrap hover:bg-surface-container transition-colors"
-          >
-            Tâm lý
-          </button>
-          <button
-            type="button"
-            className="px-6 py-2 bg-surface-container-lowest text-on-surface rounded-full font-semibold whitespace-nowrap hover:bg-surface-container transition-colors"
-          >
-            Hoạt hình
-          </button>
-          <button
-            type="button"
-            className="px-6 py-2 bg-surface-container-lowest text-on-surface rounded-full font-semibold whitespace-nowrap hover:bg-surface-container transition-colors"
-          >
-            Kinh dị
-          </button>
-          <button
-            type="button"
-            className="px-6 py-2 bg-surface-container-lowest text-on-surface rounded-full font-semibold whitespace-nowrap hover:bg-surface-container transition-colors"
-          >
-            Viễn tưởng
-          </button>
+          {['Tất cả', 'Hành động', 'Tình cảm', 'Hoạt hình', 'Kinh dị', 'Viễn tưởng'].map((g, i) => (
+            <button
+              key={g}
+              type="button"
+              className={`px-6 py-2 rounded-full font-bold whitespace-nowrap transition-colors ${
+                i === 0 ? 'bg-primary text-white' : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              {g}
+            </button>
+          ))}
         </section>
 
+        {/* Now Showing Section */}
         <section className="px-8 py-16 max-w-7xl mx-auto">
           <div className="flex justify-between items-end mb-10">
             <div>
@@ -404,25 +337,33 @@ export function HomePage() {
             </Link>
           </div>
 
-         <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-8">
-  {/* Thẻ 1: Chiếm 2 cột, 2 hàng bên trái */}
-  {spotlight[0] && (
-    <div className="md:col-span-2 md:row-span-2">
-      <SpotlightFeatureCard movie={spotlight[0]} />
-    </div>
-  )}
-  
-  {/* Thẻ 2, 3, 4, 5: Mỗi thẻ chiếm 1 cột, tự điền vào không gian 2x2 bên phải */}
-  {spotlight.slice(1, 5).map((movie) => (
-    <div key={movie.id} className="md:col-span-1 md:row-span-1">
-      <SpotlightSideCard movie={movie} />
-    </div>
-  ))}
-</div>
-          {!spotlight.length && (
-            <p className="mt-6 text-sm text-on-surface-variant">
-              {movieError ?? 'Chưa có dữ liệu phim đang chiếu từ cơ sở dữ liệu.'}
-            </p>
+          {loading ? (
+            <div className="py-20 flex flex-col items-center justify-center text-primary">
+               <span className="material-symbols-outlined animate-spin text-4xl mb-4">progress_activity</span>
+               <p className="text-on-surface-variant font-medium">Đang tải phim...</p>
+            </div>
+          ) : spotlight.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-8">
+              {/* Thẻ 1: Chiếm 2 cột, 2 hàng bên trái */}
+              {spotlight[0] && (
+                <div className="md:col-span-2 md:row-span-2">
+                  <SpotlightFeatureCard movie={spotlight[0]} />
+                </div>
+              )}
+              
+              {/* Thẻ 2, 3, 4, 5: Mỗi thẻ chiếm 1 cột */}
+              {spotlight.slice(1, 5).map((movie) => (
+                <div key={movie.id} className="md:col-span-1 md:row-span-1">
+                  <SpotlightSideCard movie={movie} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-20 text-center bg-surface-container-lowest rounded-[2.5rem] border border-dashed border-outline-variant">
+              <span className="material-symbols-outlined text-6xl text-on-surface-variant mb-4 opacity-20">movie_off</span>
+              <p className="text-xl font-bold text-on-surface">Chưa có phim đang chiếu</p>
+              <p className="text-on-surface-variant mt-2">Vui lòng quay lại sau hoặc xem mục Phim Sắp Chiếu.</p>
+            </div>
           )}
         </section>
 
@@ -449,15 +390,20 @@ export function HomePage() {
                 </button>
               </div>
             </div>
-            <div ref={comingSoonListRef} className="flex gap-8 overflow-x-auto hide-scrollbar pb-8 -mx-4 px-4">
-              {comingSoon.map((movie) => (
-                <ComingSoonCard key={movie.id} movie={movie} />
-              ))}
-            </div>
-            {!comingSoon.length && (
-              <p className="text-sm text-on-surface-variant">
-                {movieError ?? 'Hiện chưa có phim sắp chiếu trong cơ sở dữ liệu.'}
-              </p>
+            {loading ? (
+               <div className="py-12 flex justify-center">
+                  <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
+               </div>
+            ) : comingSoon.length > 0 ? (
+              <div ref={comingSoonListRef} className="flex gap-8 overflow-x-auto hide-scrollbar pb-8 -mx-4 px-4">
+                {comingSoon.map((movie) => (
+                  <ComingSoonCard key={movie.id} movie={movie} />
+                ))}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-on-surface-variant font-medium">
+                Hiện chưa có phim sắp chiếu.
+              </div>
             )}
           </div>
         </section>
