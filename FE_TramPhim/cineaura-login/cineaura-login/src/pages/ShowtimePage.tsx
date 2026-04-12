@@ -260,7 +260,7 @@ export function ShowtimePage() {
         <div className="max-w-7xl mx-auto px-8 flex flex-col md:flex-row justify-between items-center gap-8">
           <div>
             <Link className="text-2xl font-black text-blue-600 tracking-tighter" to="/">Trạm Phim</Link>
-            <p className="text-slate-500 text-sm mt-2">© 2024 Trạm Phim. Mọi quyền được bảo lưu.</p>
+            <p className="text-slate-500 text-sm mt-2">© 2026 Trạm Phim. Mọi quyền được bảo lưu.</p>
           </div>
           <div className="flex gap-8 text-sm font-bold text-slate-400">
             <Link to="/phim" className="hover:text-primary transition-colors">Danh sách phim</Link>

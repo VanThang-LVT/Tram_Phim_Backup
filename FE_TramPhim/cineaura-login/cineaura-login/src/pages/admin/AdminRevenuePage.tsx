@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AdminHeader } from './AdminHeader';
+import { AdminFooter } from './AdminFooter';
 import { getStoredToken } from '../../auth/session';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
@@ -76,7 +77,7 @@ export function AdminRevenuePage() {
               <span className="text-primary font-medium">Báo cáo doanh thu</span>
             </nav>
             <h1 className="text-4xl font-extrabold text-on-surface tracking-tight leading-none font-headline">Báo cáo Doanh thu</h1>
-            <p className="text-on-surface-variant mt-2">Tổng hợp và thống kê chi tiết tình hình tài chính thực tế của CineAura.</p>
+            <p className="text-on-surface-variant mt-2">Tổng hợp và thống kê chi tiết tình hình tài chính thực tế của Trạm Phim.</p>
           </div>
           
           {/* Time Segment Control */}
@@ -221,7 +222,7 @@ export function AdminRevenuePage() {
                 ))}
                 {(!report?.topMovies || report.topMovies.length === 0) && (
                    <div className="py-12 text-center text-on-surface-variant text-sm">
-                      Chưa có dữ liệu phim.
+                       Chưa có dữ liệu phim.
                    </div>
                 )}
               </div>
@@ -230,11 +231,7 @@ export function AdminRevenuePage() {
         </div>
       </main>
       
-      <footer className="w-full py-12 border-t border-slate-200 dark:border-slate-800 bg-white mt-12">
-        <div className="text-center text-xs text-slate-400">
-          © 2026 CineAura Bright Admin Reporting System.
-        </div>
-      </footer>
+      <AdminFooter />
     </div>
   );
 }

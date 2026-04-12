@@ -409,7 +409,7 @@ export function MovieDetailPage() {
             <Link className="text-lg font-bold text-blue-600 font-headline" to="/">
               Trạm Phim
             </Link>
-            <p className="mt-2">© 2024 Trạm Phim. Đặt vé xem phim trực tuyến.</p>
+            <p className="mt-2 text-on-surface-variant text-sm">© 2026 Trạm Phim. Bảo lưu mọi quyền.</p>
           </div>
           <Link className="text-primary font-bold self-start" to="/phim">
             ← Danh sách phim

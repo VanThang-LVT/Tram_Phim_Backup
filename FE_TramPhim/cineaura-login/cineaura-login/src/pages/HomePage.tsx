@@ -15,11 +15,6 @@ const POSTER_FALLBACK =
 
 const DEFAULT_BANNER = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=2070&auto=format&fit=crop';
 
-function parseDateOnly(value: string | null | undefined): Date | null {
-  if (!value) return null;
-  const d = new Date(value.slice(0, 10));
-  return Number.isNaN(d.getTime()) ? null : d;
-}
 
 function genreLine(m: Movie): string {
   if (m.genres?.length) return m.genres.map((g) => g.name).join(' · ');
@@ -38,7 +33,6 @@ export function HomePage() {
   const [spotlight, setSpotlight] = useState<Movie[]>([]);
   const [comingSoon, setComingSoon] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
-  const [movieError, setMovieError] = useState<string | null>(null);
   
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const heroSlideDirRef = useRef(1);
@@ -602,7 +596,7 @@ export function HomePage() {
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-8 mt-16 pt-8 border-t border-slate-200 text-center">
-          <p className="text-slate-400 text-sm">© 2024 Trạm Phim. Tất cả quyền được bảo lưu.</p>
+            <p className="text-gray-500 text-sm">© 2026 Trạm Phim. Hào quang của sự thuần khiết.</p>
         </div>
       </footer>
     </div>

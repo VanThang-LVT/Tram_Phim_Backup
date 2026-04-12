@@ -288,7 +288,7 @@ export function RegisterPage() {
 
       <footer className="w-full py-8 px-6 text-center">
         <p className="text-sm text-outline-variant font-body">
-          © 2024 Trạm Phim. Hào quang của sự thuần khiết.
+          <p className="text-gray-400 text-sm">© 2026 Trạm Phim. Hào quang của sự thuần khiết.</p>
         </p>
       </footer>
     </div>

@@ -16,7 +16,7 @@ export function AdminLayout() {
               </span>
             </div>
             <div>
-              <h1 className="text-xl font-bold text-blue-600">CineAura Bright</h1>
+              <h1 className="text-xl font-bold text-blue-600">Trạm Phim</h1>
               <p className="text-xs text-slate-500 uppercase tracking-widest font-semibold">
                 Cổng Quản trị
               </p>

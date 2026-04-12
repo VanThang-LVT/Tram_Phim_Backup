@@ -251,7 +251,7 @@ export function MovieListPage() {
           <div className="flex justify-center py-24">
             <div className="flex flex-col items-center gap-4 text-on-surface-variant">
               <span className="material-symbols-outlined text-4xl animate-pulse">hourglass_empty</span>
-              <p className="font-medium">Đang tải danh sách phim...</p>
+              <p className="mt-2 text-on-surface-variant text-sm">© 2026 Trạm Phim. Bảo lưu mọi quyền.</p>
             </div>
           </div>
         ) : (
@@ -317,7 +317,7 @@ export function MovieListPage() {
             </div>
           </div>
           <div className="text-slate-500 text-sm text-center md:text-right">
-            © 2024 Trạm Phim. Tất cả quyền được bảo lưu.
+            © 2026 Trạm Phim. Tất cả quyền được bảo lưu.
           </div>
         </div>
       </footer>

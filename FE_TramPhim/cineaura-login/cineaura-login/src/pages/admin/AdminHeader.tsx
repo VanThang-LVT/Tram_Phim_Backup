@@ -32,7 +32,7 @@ export function AdminHeader({ activeNav }: Props) {
             to="/admin"
             className="text-2xl font-black text-blue-600 dark:text-blue-500 tracking-tighter hover:opacity-90"
           >
-            CineAura Bright
+            Trạm Phim
           </Link>
           <nav className="hidden md:flex items-center gap-6">
             <Link to="/admin" className={navClass(activeNav === 'overview')}>

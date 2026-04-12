@@ -62,7 +62,7 @@ export function LoginPage() {
         setTimeout(initGoogle, 100);
         return;
       }
-      const client_id = "132563249159-d67nu7t1p2jc0cu5csihg8rpmhsboge8.apps.googleusercontent.com";
+      const client_id = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
       window.google.accounts.id.initialize({
         client_id,
         callback: handleCredentialResponse,

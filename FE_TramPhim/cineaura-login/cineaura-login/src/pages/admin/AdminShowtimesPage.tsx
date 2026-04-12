@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { AdminHeader } from './AdminHeader';
+import { AdminFooter } from './AdminFooter';
 import { getStoredToken } from '../../auth/session';
 
 // ==========================================
@@ -266,7 +267,7 @@ export function AdminShowtimesPage() {
 
           {/* Filters */}
           <div className="bg-surface-container-lowest rounded-3xl p-6 shadow-[0_10px_40px_-10px_rgba(0,82,208,0.08)]">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant px-1">Ngày chiếu</label>
                 <div className="relative">
@@ -508,37 +509,7 @@ export function AdminShowtimesPage() {
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="w-full py-12 border-t border-surface-container-low bg-surface-container-lowest mt-12 relative z-0">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 px-6 max-w-7xl mx-auto space-y-8 lg:space-y-0">
-          <div className="space-y-4">
-            <div className="text-lg font-bold text-on-surface font-headline">CineAura Bright</div>
-            <p className="text-sm text-on-surface-variant leading-relaxed">Hệ thống quản lý rạp chiếu phim hàng đầu.</p>
-          </div>
-          <div className="flex flex-col gap-3 text-sm">
-            <span className="font-bold text-on-surface mb-2">Hệ thống</span>
-            <a className="text-on-surface-variant hover:text-primary underline-offset-4 hover:underline transition-all" href="#">Báo cáo</a>
-          </div>
-          <div className="flex flex-col gap-3 text-sm">
-            <span className="font-bold text-on-surface mb-2">Phát triển</span>
-            <a className="text-on-surface-variant hover:text-primary underline-offset-4 hover:underline transition-all" href="#">Chính sách</a>
-          </div>
-          <div className="space-y-4">
-            <span className="font-bold text-on-surface">Liên hệ</span>
-            <div className="flex gap-4">
-              <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-on-surface-variant">
-                <span className="material-symbols-outlined text-base">share</span>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-on-surface-variant">
-                <span className="material-symbols-outlined text-base">mail</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="mt-12 text-center text-xs text-on-surface-variant/50 border-t border-surface-container-low pt-6">
-          © 2024 CineAura Bright. Hào quang của sự thuần khiết.
-        </div>
-      </footer>
+      <AdminFooter />
     </div>
   );
 }

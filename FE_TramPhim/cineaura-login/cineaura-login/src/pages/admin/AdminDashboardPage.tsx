@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AdminHeader } from './AdminHeader';
 import { getStoredSession, getStoredToken } from '../../auth/session';
 import { useNavigate } from 'react-router-dom';
+import { AdminFooter } from './AdminFooter';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
 
@@ -118,7 +119,7 @@ export function AdminDashboardPage() {
               Chào buổi sáng, {fullName.split(' ').pop()}
             </h1>
             <p className="text-on-surface-variant mt-1">
-              Dưới đây là tình hình kinh doanh của CineAura hôm nay.
+              Dưới đây là tình hình kinh doanh của Trạm Phim hôm nay.
             </p>
           </div>
           <div className="flex gap-3">
@@ -252,13 +253,7 @@ export function AdminDashboardPage() {
         </div>
       </main>
 
-      <footer className="bg-white border-t border-surface-container-high py-8">
-        <div className="max-w-7xl mx-auto px-6 text-center">
-            <p className="text-on-surface-variant text-sm font-medium">
-              © 2026 CineAura Bright Admin Panel. Toàn bộ dữ liệu được quản trị bảo mật.
-            </p>
-        </div>
-      </footer>
+      <AdminFooter />
     </div>
   );
 }
