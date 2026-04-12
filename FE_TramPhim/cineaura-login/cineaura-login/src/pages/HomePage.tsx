@@ -102,10 +102,11 @@ export function HomePage() {
           setHeroMovies(banners.slice(0, 5));
         }
         
-        setMovieError(null);
+        
+        // setMovieError(null);
       } catch (e) {
         if (cancelled) return;
-        setMovieError(e instanceof Error ? e.message : 'Không tải được dữ liệu từ hệ thống');
+        console.error('Lỗi tải dữ liệu trang chủ:', e);
       } finally {
         if (!cancelled) setLoading(false);
       }

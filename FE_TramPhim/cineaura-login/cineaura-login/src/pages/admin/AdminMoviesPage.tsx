@@ -26,7 +26,7 @@ interface Movie {
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://be-tram-phim.onrender.com').replace(/\/+$/, '');
 const API_URL = `${baseUrl}/api/movies`;
 
-const authHeaders = () => {
+const authHeaders = (): HeadersInit => {
   const token = getStoredToken();
   return token ? { 'Authorization': `Bearer ${token}` } : {};
 };
