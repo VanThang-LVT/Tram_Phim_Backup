@@ -9,13 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.stereotype.Service;
-
-import com.example.entity.Booking;
-import com.example.entity.Ticket;
-
-import jakarta.mail.internet.MimeMessage;
+import org.springframework.scheduling.annotation.Async;
 
 @Service
 public class EmailService {
@@ -31,6 +25,7 @@ public class EmailService {
     @Value("${app.mail.sender-name}")
     private String senderName;
 
+    @Async
     public void sendTicketEmail(Booking booking) {
         if (booking == null || booking.getUser() == null || booking.getUser().getEmail() == null) {
             log.warn("EmailService: Booking hoặc Email khách hàng trống, không thể gửi mail.");
