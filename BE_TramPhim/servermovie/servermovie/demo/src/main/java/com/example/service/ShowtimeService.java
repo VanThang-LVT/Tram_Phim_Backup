@@ -41,6 +41,7 @@ public class ShowtimeService {
     private BookingRepository bookingRepository;
 
     // API lay danh sach tat ca cac suat chieu
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<ShowtimeResponse> getAllShowtimes() {
         return showtimeRepository.findAllWithMovieAndRoom()
                 .stream()
@@ -49,6 +50,7 @@ public class ShowtimeService {
     }
 
     // API lay suat chieu bang id phim
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<ShowtimeResponse> getShowtimesByMovieId(Integer movieId) {
         return showtimeRepository.findByMovieId(movieId)
                 .stream()
@@ -57,6 +59,7 @@ public class ShowtimeService {
     }
 
     // API lay suat chieu bang id phim va ngay
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<ShowtimeResponse> getShowtimesByMovieIdAndDate(Integer movieId, LocalDate showDate) {
         return showtimeRepository.findByMovieIdAndShowDate(movieId, showDate)
                 .stream()
@@ -65,6 +68,7 @@ public class ShowtimeService {
     }
 
     // API lay thong tin 1 suat chieu
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ShowtimeResponse getShowtimeById(Integer showtimeId) {
         return toResponse(getShowtimeOrThrow(showtimeId));
     }
