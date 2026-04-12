@@ -23,7 +23,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class SePayWebhookService {
 
     private static final Logger log = LoggerFactory.getLogger(SePayWebhookService.class);
-    private static final Pattern TRAM_PHIM_BOOKING = Pattern.compile("(?i)TramPhim\\s+(\\d+)");
+    private static final Pattern TRAM_PHIM_BOOKING = Pattern.compile("(?i)(?:TramPhim|Cineaura)\\s*(\\d+)");
 
     private final BookingRepository bookingRepository;
     private final SepayWebhookProperties sepayWebhookProperties;
