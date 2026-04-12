@@ -199,7 +199,7 @@ export function AdminShowtimesPage() {
     return `${d}/${m}/${y}`;
   };
   const formatTime = (s: string) => s ? s.slice(0, 5) : '—';
-  const formatPrice = (p: number) => p != null ? Number(p).toLocaleString('vi-VN') + 'đ' : '—';
+  
 
   const getShowtimeStatus = (st: ShowtimeItem) => {
     const now = new Date();
