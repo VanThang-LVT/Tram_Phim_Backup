@@ -54,7 +54,6 @@ export function PaymentPage() {
   );
   const [bookingCancelled, setBookingCancelled] = useState(false);
   const [pollAuthHint, setPollAuthHint] = useState<string | null>(null);
-  const [pollTimedOut, setPollTimedOut] = useState(false);
 
   useEffect(() => {
     if (state?.paymentConfirmed && webhookPaid == null) {
@@ -94,7 +93,6 @@ export function PaymentPage() {
       if (stopped) return;
       attempts += 1;
       if (attempts > maxAttempts) {
-        setPollTimedOut(true);
         return;
       }
       try {
