@@ -33,7 +33,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
             join t.booking b
             where b.showtime.showtime_id = :showtimeId
               and (
-                    lower(b.status) = 'completed'
+                    lower(b.status) = 'paid'
                     or (
                         lower(b.status) = 'pending'
                         and b.created_at >= :pendingValidAfter
@@ -50,7 +50,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
             where b.showtime.showtime_id = :showtimeId
               and t.seat.seat_id in :seatIds
               and (
-                    lower(b.status) = 'completed'
+                    lower(b.status) = 'paid'
                     or (
                         lower(b.status) = 'pending'
                         and b.created_at >= :pendingValidAfter

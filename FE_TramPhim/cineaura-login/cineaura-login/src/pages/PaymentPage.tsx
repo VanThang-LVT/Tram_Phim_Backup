@@ -9,6 +9,7 @@ import {
   PAYMENT_FLOW_STORAGE_KEY,
   type PaymentFlowState,
 } from '../api/bookings';
+import { getStoredSession } from '../auth/session';
 
 function readStoredPaymentFlow(): PaymentFlowState | null {
   try {
@@ -175,58 +176,64 @@ export function PaymentPage() {
     );
   }
 
-  const paidAtDisplay = webhookPaid?.paidAt ?? state.paidAt;
+  const userEmail = getStoredSession()?.email || 'email của bạn';
 
   if (webhookPaid != null) {
     return (
-      <div className="bg-surface font-body text-on-surface min-h-screen flex flex-col">
-        <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-surface-container-high/30">
-          <div className="flex items-center gap-3 px-4 sm:px-8 py-4 max-w-3xl mx-auto">
-            <button
-              type="button"
-              onClick={() => navigate(backTo)}
-              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container transition-colors shrink-0"
-              aria-label="Quay lại"
-            >
-              <span className="material-symbols-outlined text-on-surface">arrow_back</span>
-            </button>
-            <h1 className="font-headline text-base sm:text-lg font-bold text-on-surface">Thanh toán thành công</h1>
+      <div className="bg-surface font-body text-on-surface min-h-screen flex flex-col items-center justify-center relative overflow-hidden">
+        {/* Premium Background Elements */}
+        <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/15 blur-[120px] rounded-full animate-blob pointer-events-none" />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-tertiary/10 blur-[100px] rounded-full animate-blob animation-delay-2000 pointer-events-none" />
+        
+        <main className="relative z-10 w-full max-w-xl px-6 py-12 flex flex-col items-center">
+          <div className="relative mb-10">
+            <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full scale-150 animate-pulse" />
+            <div className="relative w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-primary-fixed flex items-center justify-center shadow-2xl shadow-primary/40 transform hover:scale-110 transition-transform duration-500">
+              <span className="material-symbols-outlined text-5xl text-on-primary animate-bounce-slow">
+                check_circle
+              </span>
+            </div>
           </div>
-        </header>
 
-        <main className="flex-1 flex flex-col items-center justify-center px-6 py-16 max-w-lg mx-auto text-center">
-          <div className="w-20 h-20 rounded-full bg-primary/15 flex items-center justify-center mb-6">
-            <span className="material-symbols-outlined text-5xl text-primary">verified</span>
+          <div className="space-y-4 text-center">
+            <h1 className="font-headline text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-primary to-primary-fixed bg-clip-text text-transparent">
+              Tuyệt vời!
+            </h1>
+            <p className="text-xl font-bold text-on-surface">Thanh toán thành công</p>
+            
+            <div className="glass-card mt-8 p-6 rounded-3xl border border-white/20 bg-white/40 backdrop-blur-xl shadow-xl">
+              <p className="text-on-surface-variant leading-relaxed">
+                Vé cho đơn hàng <span className="font-bold text-primary">#{bookingId}</span> của bạn đã được xác nhận.
+              </p>
+              <div className="h-px bg-surface-container-high/30 my-4" />
+              <p className="text-sm font-medium flex flex-wrap items-center justify-center gap-2">
+                <span className="material-symbols-outlined text-primary text-sm">mail</span>
+                <span>Vé đã được gửi về email:</span>
+                <span className="text-primary font-bold">{userEmail}</span>
+              </p>
+              <p className="text-[11px] text-on-surface-variant mt-3 italic">
+                (Vui lòng kiểm tra cả hòm thư rác nếu không thấy email)
+              </p>
+            </div>
+
+            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link
+                to={backTo}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary-fixed text-on-primary font-headline font-bold py-4 px-10 rounded-2xl shadow-xl shadow-primary/20 hover:shadow-primary/40 hover:-translate-y-1 active:translate-y-0 transition-all duration-300"
+              >
+                <span>Xem chi tiết phim</span>
+                <span className="material-symbols-outlined text-xl">movie</span>
+              </Link>
+              <Link 
+                to="/phim" 
+                className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 group"
+              >
+                Tiếp tục xem phim khác
+                <span className="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
+              </Link>
+            </div>
           </div>
-          <p className="font-headline text-2xl font-black text-on-surface mb-2">Đã nhận thanh toán</p>
-          <p className="text-on-surface-variant text-sm mb-1">
-            Đơn vé <span className="font-bold text-primary">#{bookingId}</span> đã được xác nhận qua ngân hàng (SePay).
-          </p>
-          {state.movieTitle && (
-            <p className="text-on-surface text-sm font-medium mb-4">{state.movieTitle}</p>
-          )}
-          {paidAtDisplay && (
-            <p className="text-xs text-on-surface-variant mb-8">
-              Thời điểm ghi nhận: <span className="font-mono text-on-surface">{paidAtDisplay}</span>
-            </p>
-          )}
-          <p className="text-xs text-on-surface-variant mb-8 max-w-sm">
-            Giữ email / tin nhắn từ rạp nếu có. Chúc bạn xem phim vui vẻ.
-          </p>
-          <Link
-            to={backTo}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary-fixed text-on-primary font-headline font-bold py-4 px-10 rounded-2xl shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
-          >
-            <span>Về phim</span>
-            <span className="material-symbols-outlined">movie</span>
-          </Link>
-          <Link to="/phim" className="mt-4 text-sm font-bold text-primary hover:underline">
-            Danh sách phim
-          </Link>
         </main>
-
-        <div className="fixed top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/8 blur-[120px] -z-10 rounded-full pointer-events-none" />
-        <div className="fixed bottom-[-10%] left-[-10%] w-[30%] h-[30%] bg-tertiary/8 blur-[100px] -z-10 rounded-full pointer-events-none" />
       </div>
     );
   }
@@ -247,238 +254,255 @@ export function PaymentPage() {
   }
 
   return (
-    <div className="bg-surface font-body text-on-surface min-h-screen pb-28">
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-surface-container-high/30">
-        <div className="flex justify-between items-center px-4 sm:px-8 py-4 max-w-3xl mx-auto">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="bg-surface font-body text-on-surface min-h-screen pb-28 relative">
+      <div className="absolute top-[-5%] right-[-5%] w-[40%] h-[40%] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-[20%] left-[-5%] w-[30%] h-[30%] bg-tertiary/5 blur-[100px] rounded-full pointer-events-none" />
+
+      <header className="sticky top-0 z-50 bg-white/60 backdrop-blur-xl border-b border-surface-container-high/30">
+        <div className="flex justify-between items-center px-4 sm:px-8 py-5 max-w-4xl mx-auto">
+          <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => navigate(backTo)}
-              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container transition-colors shrink-0"
+              className="w-12 h-12 flex items-center justify-center rounded-2xl bg-surface-container-low hover:bg-surface-container hover:scale-105 active:scale-95 transition-all shrink-0"
               aria-label="Quay lại"
             >
               <span className="material-symbols-outlined text-on-surface">arrow_back</span>
             </button>
             <div className="min-w-0">
-              <h1 className="font-headline text-base sm:text-lg font-bold tracking-tight text-on-surface truncate">
-                Thanh toán chuyển khoản
+              <h1 className="font-headline text-lg sm:text-xl font-black tracking-tight text-on-surface">
+                Thanh toán
               </h1>
-              <p className="text-[11px] sm:text-xs text-on-surface-variant font-medium truncate">
-                Đơn #{bookingId} • Trạm Phim
+              <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-wider">
+                Đơn #{bookingId}
               </p>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-8 pt-8 space-y-8">
-        <div className="rounded-2xl border border-surface-container-high/40 bg-surface-container-low/80 px-4 py-3 text-xs text-on-surface-variant flex items-start gap-2">
-          <span className="material-symbols-outlined text-primary text-lg shrink-0">sync</span>
-          <span>
-            Đang chờ xác nhận từ ngân hàng… Trang sẽ tự chuyển sang <strong className="text-on-surface">Thanh toán thành công</strong> khi
-            SePay gửi webhook và hệ thống cập nhật đơn.
-          </span>
+      <main className="max-w-4xl mx-auto px-4 sm:px-8 pt-8 space-y-8 relative z-10">
+        {/* Progress Notification */}
+        <div className="rounded-3xl border border-primary/20 bg-primary/5 p-4 flex items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-700">
+          <div className="relative">
+            <div className="absolute inset-0 bg-primary/20 blur-lg rounded-full animate-ping" />
+            <span className="material-symbols-outlined text-primary relative z-10 animate-spin-slow">sync</span>
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-bold text-on-surface">Đang chờ cổng thanh toán SePay...</p>
+            <p className="text-[11px] text-on-surface-variant font-medium">Hệ thống sẽ tự động xác nhận đơn ngay khi nhận được tiền.</p>
+          </div>
         </div>
+
         {pollAuthHint && (
-          <div className="rounded-2xl border border-error/25 bg-error/5 px-4 py-3 text-sm text-error-dim">{pollAuthHint}</div>
-        )}
-        {pollTimedOut && (
-          <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-low px-4 py-3 text-xs text-on-surface-variant">
-            Chưa thấy xác nhận trong thời gian chờ. Nếu đã chuyển khoản, vài phút sau hãy tải lại trang hoặc kiểm tra hồ
-            sơ đặt vé.
-          </div>
-        )}
-        {state.message && (
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-on-secondary-container">
-            {state.message}
-          </div>
+          <div className="rounded-2xl border border-error/25 bg-error/5 px-4 py-3 text-sm text-error-dim animate-pulse">{pollAuthHint}</div>
         )}
 
-        <section className="rounded-3xl bg-surface-container-lowest border border-surface-container-high/25 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-surface-container-high/30 bg-surface-container-low/80">
-            <h2 className="font-headline font-bold text-on-surface">Chi tiết vé</h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              {state.movieTitle ?? '—'}
-              {state.showDate ? ` • ${state.showDate}` : ''}
-              {state.startTime ? ` • ${state.startTime}` : ''}
-              {state.formatLabel ? ` • ${state.formatLabel}` : ''}
-            </p>
-          </div>
-          <div className="px-5 py-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-4">
-              <span className="text-on-surface-variant">Ghế</span>
-              <span className="font-bold text-on-surface text-right">
-                {state.seatLabels?.length ? state.seatLabels.join(', ') : '—'}
-              </span>
-            </div>
-            {payment.quantity != null && (
-              <div className="flex justify-between gap-4">
-                <span className="text-on-surface-variant">Số lượng</span>
-                <span className="font-medium">{payment.quantity} vé</span>
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+          {/* Left Column: Details */}
+          <div className="lg:col-span-3 space-y-8">
+            <section className="rounded-[40px] bg-white border border-surface-container-high/20 shadow-2xl shadow-surface-dim/40 overflow-hidden">
+              <div className="px-8 py-6 bg-gradient-to-r from-surface-container-low to-transparent border-b border-surface-container-high/20">
+                <h2 className="font-headline font-black text-xl text-on-surface">Thông tin vé</h2>
+                <div className="mt-2 text-sm font-medium text-primary flex items-center gap-1">
+                  <span className="material-symbols-outlined text-sm">movie</span>
+                  {state.movieTitle ?? '—'}
+                </div>
               </div>
-            )}
-            {payment.ticketUnitPrice != null && (
-              <div className="flex justify-between gap-4">
-                <span className="text-on-surface-variant">Đơn giá / vé</span>
-                <span className="font-medium">{formatMoney(payment.ticketUnitPrice)} VNĐ</span>
+              
+              <div className="p-8 space-y-6">
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-outline tracking-widest block mb-1">Thời gian</span>
+                    <p className="text-sm font-bold text-on-surface">
+                      {state.showDate ? state.showDate : '—'} 
+                      {state.startTime ? ` • ${state.startTime}` : ''}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] uppercase font-bold text-outline tracking-widest block mb-1">Định dạng</span>
+                    <p className="text-sm font-bold text-on-surface">{state.formatLabel || 'Digital'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-outline tracking-widest block mb-1">Ghế đã chọn</span>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {state.seatLabels?.map(l => (
+                        <span key={l} className="px-2.5 py-1 bg-surface-container-highest text-on-surface text-[10px] font-black rounded-lg border border-surface-container-high">
+                          {l}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] uppercase font-bold text-outline tracking-widest block mb-1">Số lượng</span>
+                    <p className="text-sm font-bold text-on-surface">{payment.quantity || 1} vé</p>
+                  </div>
+                </div>
+
+                <div className="h-px bg-surface-container-high/40" />
+                
+                <div className="flex justify-between items-end">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-primary tracking-widest block mb-1">Thanh toán</span>
+                    <span className="text-3xl font-black text-on-surface tracking-tighter">
+                      {formatMoney(total)} <span className="text-sm font-bold text-primary">VND</span>
+                    </span>
+                  </div>
+                  <div className="text-right text-[10px] font-bold text-on-surface-variant max-w-[120px] leading-tight">
+                    * Giá đã bao gồm thuế và phí dịch vụ
+                  </div>
+                </div>
               </div>
-            )}
-            <div className="h-px bg-surface-container-high/40" />
-            <div className="flex justify-between gap-4 items-baseline">
-              <span className="text-on-surface-variant font-bold uppercase text-[10px] tracking-wider">Tổng cộng</span>
-              <span className="text-2xl font-black text-on-surface tracking-tight">
-                {formatMoney(total)} <span className="text-sm font-bold text-primary">VNĐ</span>
-              </span>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        <section className="rounded-3xl bg-surface-container-lowest border border-surface-container-high/25 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-surface-container-high/30">
-            <h2 className="font-headline font-bold text-on-surface">Thông tin ngân hàng</h2>
-            <p className="text-xs text-on-surface-variant mt-1">
-              Chuyển khoản đúng số tiền và nội dung để hệ thống đối soát nhanh hơn.
-            </p>
-          </div>
-          <div className="px-5 py-5 space-y-4">
-            <FieldCopy
-              label="Ngân hàng"
-              value={payment.bankName}
-              onCopy={() => {}}
-              copiedKey="bank"
-              activeKey={copied}
-              hideCopy
-            />
-            <FieldCopy
-              label="Số tài khoản"
-              value={payment.accountNumber}
-              onCopy={() => void onCopy('stk', payment.accountNumber)}
-              copiedKey="stk"
-              activeKey={copied}
-            />
-            {payment.accountHolder && (
-              <FieldCopy
-                label="Chủ tài khoản"
-                value={payment.accountHolder}
-                onCopy={() => void onCopy('name', payment.accountHolder)}
-                copiedKey="name"
-                activeKey={copied}
-              />
-            )}
-            <FieldCopy
-              label="Nội dung CK"
-              value={payment.transferContent}
-              onCopy={() => void onCopy('nd', payment.transferContent)}
-              copiedKey="nd"
-              activeKey={copied}
-              mono
-            />
-          </div>
-        </section>
-
-        <section className="rounded-3xl bg-gradient-to-b from-secondary-container/40 to-surface-container-lowest border border-secondary/15 p-6 text-center">
-          <h2 className="font-headline font-bold text-on-secondary-container mb-1">Quét mã VietQR</h2>
-          <p className="text-xs text-on-surface-variant mb-5 max-w-md mx-auto">
-            {payment.paymentDescription ?? 'Quét mã bằng app ngân hàng hoặc VNPay để điền sẵn số tiền và nội dung.'}
-          </p>
-          <div className="inline-flex flex-col items-center gap-3 p-4 bg-white rounded-2xl shadow-lg shadow-primary/10 border border-surface-container-high/20">
-            {!qrFailed && displayQrUrl ? (
-              <img
-                src={displayQrUrl}
-                alt="Mã QR VietQR"
-                className="w-52 h-52 sm:w-60 sm:h-60 object-contain"
-                referrerPolicy="no-referrer"
-                onError={() => setQrFailed(true)}
-              />
-            ) : (
-              <div className="w-52 h-52 sm:w-60 sm:h-60 flex flex-col items-center justify-center gap-2 text-on-surface-variant text-sm px-4">
-                <span className="material-symbols-outlined text-4xl">qr_code_2</span>
-                <span>
-                  Không tải được ảnh QR. Chuyển khoản thủ công theo STK và nội dung phía trên, hoặc mở link ảnh bên
-                  dưới.
-                </span>
+            <section className="rounded-[40px] bg-white border border-surface-container-high/20 shadow-xl shadow-surface-dim/20 p-8 space-y-6">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-full bg-secondary-container/30 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-secondary">account_balance</span>
+                </div>
+                <h2 className="font-headline font-black text-xl text-on-surface">Chuyển khoản</h2>
               </div>
-            )}
-            {displayQrUrl && (
-              <a
-                href={displayQrUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-primary hover:underline"
-              >
-                Mở ảnh mã QR (tab mới)
-              </a>
-            )}
+              
+              <div className="grid gap-4">
+                <ModernField label="Ngân hàng" value={payment.bankName} icon="house" />
+                <ModernField 
+                  label="Số tài khoản" 
+                  value={payment.accountNumber} 
+                  icon="credit_card" 
+                  onCopy={() => void onCopy('stk', payment.accountNumber)}
+                  isCopied={copied === 'stk'}
+                />
+                <ModernField 
+                  label="Chủ tài khoản" 
+                  value={payment.accountHolder} 
+                  icon="person" 
+                  onCopy={() => void onCopy('name', payment.accountHolder)}
+                  isCopied={copied === 'name'}
+                />
+                <ModernField 
+                  label="Nội dung" 
+                  value={payment.transferContent} 
+                  icon="description" 
+                  mono 
+                  highlight
+                  onCopy={() => void onCopy('nd', payment.transferContent)}
+                  isCopied={copied === 'nd'}
+                />
+              </div>
+            </section>
           </div>
-          {payment.amountVnd != null && (
-            <p className="mt-4 text-[11px] text-on-surface-variant">
-              Số tiền trên QR: <span className="font-bold text-on-surface">{formatMoney(payment.amountVnd)} VNĐ</span>
-            </p>
-          )}
-        </section>
 
-        <p className="text-center text-xs text-on-surface-variant pb-4">
-          Sau khi chuyển khoản, đơn sẽ được xử lý theo quy trình hệ thống. Bạn có thể xem lại suất chiếu trong mục hồ sơ
-          (nếu đã hỗ trợ).
-        </p>
+          {/* Right Column: QR Code */}
+          <div className="lg:col-span-2 sticky top-28">
+            <section className="rounded-[40px] bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 p-8 text-center">
+              <div className="mb-6">
+                <h2 className="font-headline font-black text-xl text-primary">Mã QR VietQR</h2>
+                <p className="text-[11px] text-on-surface-variant font-medium mt-1">Dùng App Ngân hàng quét để thanh toán nhanh</p>
+              </div>
+
+              <div className="relative group">
+                <div className="absolute -inset-4 bg-primary/10 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                <div className="relative p-6 bg-white rounded-3xl shadow-2xl shadow-primary/20 border border-primary/10 flex flex-col items-center">
+                  {!qrFailed && displayQrUrl ? (
+                    <img
+                      src={displayQrUrl}
+                      alt="VietQR"
+                      className="w-full aspect-square object-contain"
+                      referrerPolicy="no-referrer"
+                      onError={() => setQrFailed(true)}
+                    />
+                  ) : (
+                    <div className="w-full aspect-square flex flex-col items-center justify-center gap-2 text-on-surface-variant text-sm px-4">
+                      <span className="material-symbols-outlined text-5xl">qr_code_2</span>
+                      <span className="font-medium leading-tight">Không tải được QR</span>
+                    </div>
+                  )}
+                  
+                  <div className="mt-4 flex flex-col items-center gap-2">
+                    <span className="text-[10px] font-black text-primary tracking-widest uppercase">{payment.bankName}</span>
+                    <a
+                      href={displayQrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-bold text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-sm">open_in_new</span>
+                      Mở mã QR trong tab mới
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 p-4 rounded-2xl bg-white/50 backdrop-blur-sm border border-white/40">
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Số tiền thanh toán</p>
+                <p className="text-xl font-black text-primary tracking-tight">
+                  {formatMoney(total)} VNĐ
+                </p>
+              </div>
+            </section>
+          </div>
+        </div>
       </main>
 
-      <footer className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] z-50 border-t border-surface-container-high/20">
-        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-5 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center">
-          <div>
-            <span className="text-[10px] uppercase font-bold text-outline tracking-wider">Cần đổi suất?</span>
-            <p className="text-sm text-on-surface-variant">Quay lại phim để chọn lịch khác.</p>
+      <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-2xl shadow-[0_-15px_40px_-20px_rgba(0,0,0,0.1)] z-50 border-t border-surface-container-high/40 pb-safe">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row gap-4 sm:justify-between sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center animate-pulse">
+              <span className="material-symbols-outlined text-primary"> hourglass_top </span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-black text-primary tracking-widest block">Đang nạp dữ liệu</span>
+              <p className="text-xs text-on-surface-variant font-medium">Vui lòng không đóng trình duyệt lúc này</p>
+            </div>
           </div>
-          <Link
-            to={backTo}
-            className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-gradient-to-r from-primary to-primary-fixed text-on-primary font-headline font-bold py-3.5 px-8 rounded-2xl shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+          <button
+            type="button"
+            onClick={() => navigate(readStoredPaymentFlow()?.movieId ? `/phim/${readStoredPaymentFlow()?.movieId}` : '/phim')}
+            className="w-full sm:w-auto px-10 py-4 bg-on-surface text-surface rounded-2xl font-headline font-black text-sm hover:scale-105 active:scale-95 transition-all shadow-xl shadow-on-surface/10"
           >
-            <span>Hoàn tất</span>
-            <span className="material-symbols-outlined text-xl">check</span>
-          </Link>
+            VỀ CHI TIẾT PHIM
+          </button>
         </div>
       </footer>
-
-      <div className="fixed top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/5 blur-[120px] -z-10 rounded-full pointer-events-none" />
-      <div className="fixed bottom-[-10%] left-[-10%] w-[30%] h-[30%] bg-tertiary/5 blur-[100px] -z-10 rounded-full pointer-events-none" />
     </div>
   );
 }
 
-function FieldCopy({
-  label,
-  value,
-  onCopy,
-  copiedKey,
-  activeKey,
-  mono,
-  hideCopy,
-}: {
-  label: string;
-  value?: string;
-  onCopy: () => void;
-  copiedKey: string;
-  activeKey: string | null;
+function ModernField({ 
+  label, 
+  value, 
+  icon, 
+  onCopy, 
+  isCopied, 
+  mono, 
+  highlight 
+}: { 
+  label: string; 
+  value?: string; 
+  icon: string;
+  onCopy?: () => void;
+  isCopied?: boolean;
   mono?: boolean;
-  hideCopy?: boolean;
+  highlight?: boolean;
 }) {
   return (
-    <div>
-      <span className="text-[10px] uppercase font-bold text-outline tracking-wider">{label}</span>
-      <div className="mt-1 flex items-stretch gap-2">
-        <div
-          className={`flex-1 min-w-0 rounded-xl bg-surface-container-high/40 border border-surface-container-high/50 px-3 py-2.5 text-sm font-semibold text-on-surface ${mono ? 'font-mono text-[13px] tracking-tight' : ''}`}
-        >
-          {value ?? '—'}
-        </div>
-        {!hideCopy && value && (
-          <button
-            type="button"
+    <div className="group">
+      <div className="flex justify-between items-center mb-1.5 px-1">
+        <span className="text-[10px] uppercase font-black text-outline tracking-widest">{label}</span>
+        {isCopied && <span className="text-[10px] font-bold text-primary animate-in fade-in slide-in-from-right-2">Đã sao chép!</span>}
+      </div>
+      <div className={`flex items-center gap-3 p-4 rounded-2xl border transition-all duration-300 ${highlight ? 'bg-primary/5 border-primary/20' : 'bg-surface-container-low/50 border-surface-container-high/40 group-hover:border-primary/30 group-hover:bg-white'}`}>
+        <span className={`material-symbols-outlined text-lg ${highlight ? 'text-primary' : 'text-outline'}`}>{icon}</span>
+        <span className={`flex-1 font-bold text-sm truncate ${mono ? 'font-mono tracking-tight text-primary' : 'text-on-surface'}`}>
+          {value || '—'}
+        </span>
+        {onCopy && (
+          <button 
+            type="button" 
             onClick={onCopy}
-            className="shrink-0 px-3 rounded-xl bg-primary/10 text-primary border border-primary/20 font-bold text-xs hover:bg-primary/15 transition-colors flex items-center gap-1"
+            className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-primary/10 text-outline group-hover:text-primary transition-colors"
           >
             <span className="material-symbols-outlined text-lg">content_copy</span>
-            {activeKey === copiedKey ? 'Đã chép' : 'Sao chép'}
           </button>
         )}
       </div>
