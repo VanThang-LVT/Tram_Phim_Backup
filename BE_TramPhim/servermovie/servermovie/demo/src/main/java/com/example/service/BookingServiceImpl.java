@@ -38,7 +38,7 @@ import com.example.repository.UserRepository;
 @Service
 public class BookingServiceImpl implements BookingService {
 
-    private static final long PENDING_HOLD_MINUTES = 5L;
+    private static final long PENDING_HOLD_MINUTES = 10L;
 
     private static final String LOGIN_REQUIRED_MESSAGE = "Bạn cần đăng nhập để đặt vé";
     private static final String SHOWTIME_REQUIRED_MESSAGE = "showtimeId không được để trống";

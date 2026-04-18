@@ -14,7 +14,7 @@ import com.example.repository.BookingRepository;
 public class BookingCleanupScheduledTask {
 
     private static final Logger log = LoggerFactory.getLogger(BookingCleanupScheduledTask.class);
-    private static final long PENDING_HOLD_MINUTES = 5L;
+    private static final long PENDING_HOLD_MINUTES = 10L;
 
     @Autowired
     private BookingRepository bookingRepository;
